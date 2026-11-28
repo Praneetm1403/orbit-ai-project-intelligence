@@ -70,6 +70,18 @@ describe('identity schema constraints', () => {
     ).rejects.toSatisfy(isUniqueViolation);
   });
 
+  it('rejects an email that is not lower-cased (CHECK constraint)', async () => {
+    await expect(db.user.create({ data: user('Mixed@Example.com') })).rejects.toThrow(
+      /users_email_lowercase/,
+    );
+  });
+
+  it('rejects a slug that is not URL-safe (CHECK constraint)', async () => {
+    await expect(
+      db.organization.create({ data: { name: 'X', slug: 'Has Spaces', inviteCode: 'c3' } }),
+    ).rejects.toThrow(/organizations_slug_format/);
+  });
+
   it('deletes sessions and memberships when their user is deleted', async () => {
     const u = await db.user.create({ data: user('gone@example.com') });
     const org = await db.organization.create({

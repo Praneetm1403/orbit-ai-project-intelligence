@@ -1,0 +1,61 @@
+# Security
+
+Describes what is implemented. Limitations are listed honestly at the end.
+
+## Authentication (M2)
+
+| Concern             | Implementation                                                                                                                                                       | Where                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Password storage    | argon2id, per-password random salt, OWASP minimum parameters (19 MiB, t=2, p=1)                                                                                      | `apps/api/src/lib/crypto.ts`  |
+| Password policy     | 10–128 characters, no composition rules (NIST SP 800-63B); upper bound limits hashing cost                                                                           | `packages/shared/src/auth.ts` |
+| Account enumeration | Login returns the same `INVALID_CREDENTIALS` error, and runs one argon2 verify against a dummy hash for unknown emails, so timing is similar                         | `auth.service.ts`             |
+| Sessions            | 256-bit random token in an `orbit_session` cookie; only its SHA-256 is stored; 7-day expiry; deleted on logout; expired rows deleted when seen                       | `modules/auth/sessions.ts`    |
+| Cookie flags        | `HttpOnly` (no JS access), `SameSite=Lax` (not sent on cross-site POST), `Secure` in production, `Path=/`                                                            | `auth.routes.ts`              |
+| CSRF                | SameSite=Lax, plus mutating requests with a body must be `application/json` (HTML forms can't send that cross-site without a CORS preflight, and no CORS is enabled) | `middleware/security.ts`      |
+| Brute force         | In-memory rate limit: 20 attempts per IP per 15 minutes on register, login and join                                                                                  | `middleware/security.ts`      |
+
+## Authorization and tenant isolation (M2)
+
+- Workspace routes are `/api/orgs/:orgSlug/...`. `loadWorkspace` looks up **the caller's own
+  membership** in the org with that slug. The organization id and role used by every later step
+  come from that row, never from the request.
+- A workspace that exists but that you aren't a member of returns the **same 404** as one that
+  doesn't exist (tested), so other tenants' workspaces can't be discovered.
+- Roles are checked against one permission matrix (`packages/shared/src/permissions.ts`) that both
+  the API (enforcement) and the UI (showing or hiding buttons) read. Hiding a button is never the
+  security boundary. Integration tests call the API directly as MEMBER and VIEWER to prove the
+  server refuses.
+- Targets are scoped too: changing a member's role looks the target up _within the caller's
+  workspace_, so a real user id from another tenant still returns 404 (tested).
+- **Last owner:** a workspace always keeps at least one OWNER. Role changes and removals lock the
+  organization row (`SELECT … FOR UPDATE`) first, so two owners demoting each other at the same
+  moment can't leave zero owners (tested concurrently).
+- **Invite codes** are 128-bit random values, visible only to OWNERs, and replaceable. Replacing a
+  code invalidates the old one immediately.
+
+## Data handling
+
+- Request logs record method, URL, status, duration and request id: no headers, no bodies.
+  Logger redaction also removes `cookie`, `authorization`, `set-cookie`, and any `password`,
+  `passwordHash`, `token` or `apiKey` field, as a safety net.
+- Config errors name the variable but never print its value.
+- Errors return `{ code, message, requestId }`; stack traces and SQL never reach the client.
+- Personal data stored: name, email, password hash. Nothing else.
+
+## Database-level safeguards
+
+- Unique indexes: email, organization slug, invite code, (organization, user) membership, token hash.
+- CHECK constraints: emails stored lower-case; slugs URL-safe.
+- Foreign keys cascade sessions and memberships when a user or organization is deleted.
+
+## Known limitations
+
+| Limitation                                        | Impact                                                                      | Possible fix                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------ |
+| Rate limits are in memory, per process            | Multiple instances would each allow the full limit; limits reset on restart | Redis-backed store                   |
+| Rate limiting is per IP only                      | Users behind one NAT share a limit; a botnet spreads attempts across IPs    | Also limit per account/email         |
+| No email verification or password reset           | Anyone can register any address; a forgotten password can't be recovered    | Email provider + verification tokens |
+| Fixed session expiry, no "sign out everywhere" UI | A stolen cookie works until expiry or logout                                | Sliding expiry; revoke-all endpoint  |
+| Invite code is a shared secret                    | Anyone holding it can join as MEMBER                                        | Per-person, expiring invites         |
+| No Postgres Row-Level Security                    | Isolation relies on application queries (heavily tested) plus FKs           | RLS policies (ADR-0006)              |
+| No CSP / security headers yet                     | Less defense in depth against XSS                                           | Add `helmet` with a CSP in M8        |

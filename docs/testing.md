@@ -49,7 +49,7 @@ lint, typecheck and unit tests: the same gates as CI, minus integration tests an
 | `api/modules/orgs/tenant-isolation.int.test.ts` | 6     | Two tenants: every read/write on the other's workspace is 404 and changes nothing; a forbidden workspace is indistinguishable from a missing one                                                                                    |
 | `web/features/auth/LoginPage.test.tsx`          | 3     | Client validation blocks the request; server error shown; signed-out users redirected                                                                                                                                               |
 
-Totals after M2: **42 unit/component tests, 38 integration tests.**
+Totals after M2: **39 unit/component tests (12 shared, 21 API, 6 web), 38 integration tests.**
 
 ## Mocking policy
 

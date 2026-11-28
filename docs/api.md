@@ -25,7 +25,7 @@ Every error has one shape:
 | 401    | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`                                                           |
 | 403    | `FORBIDDEN` (member of the workspace, but the role lacks permission)                               |
 | 404    | `NOT_FOUND` (also for workspaces you aren't a member of), `ROUTE_NOT_FOUND`, `INVALID_INVITE_CODE` |
-| 409    | `EMAIL_TAKEN`, `SLUG_TAKEN`, `ALREADY_MEMBER`, `LAST_OWNER`, `CONFLICT`                            |
+| 409    | `EMAIL_TAKEN`, `SLUG_TAKEN`, `ALREADY_MEMBER`, `LAST_OWNER`, `VERSION_CONFLICT`, `CONFLICT`        |
 | 413    | `PAYLOAD_TOO_LARGE` (bodies over 100 kB)                                                           |
 | 415    | `UNSUPPORTED_MEDIA_TYPE` (mutating bodies must be JSON)                                            |
 | 429    | `RATE_LIMITED`                                                                                     |
@@ -63,10 +63,62 @@ to `packages/shared/src/permissions.ts`.
 | PATCH  | `/orgs/:orgSlug/members/:userId` | `members.manage`                      | `{ role }`       | `200 { member }`; `409 LAST_OWNER` if it would leave no owner                                            |
 | DELETE | `/orgs/:orgSlug/members/:userId` | `members.manage`, or yourself (leave) | –                | `204`; `409 LAST_OWNER` for the only owner                                                               |
 
+Removing a member also unassigns their tasks (each recorded as `task.unassigned`).
+
 ### Example: change a member's role
 
 ```bash
 curl -i -X PATCH http://localhost:3000/api/orgs/acme/members/<userId> \
   -H 'Content-Type: application/json' -b 'orbit_session=<token>' \
   -d '{"role":"VIEWER"}'
+```
+
+## Projects, tasks and activity (M3)
+
+All paths below are under `/orgs/:orgSlug/projects`. A project or task id from another
+workspace returns 404, exactly like a made-up id. Dates are calendar dates, `YYYY-MM-DD`.
+
+| Method | Path                        | Permission       | Body / query                                                    | Success                        |
+| ------ | --------------------------- | ---------------- | --------------------------------------------------------------- | ------------------------------ |
+| GET    | `/`                         | `workspace.read` | –                                                               | `200 { projects }` with counts |
+| POST   | `/`                         | `project.write`  | `{ name, description?, status?, startDate?, targetDate? }`      | `201 { project }`              |
+| GET    | `/:projectId`               | `workspace.read` | –                                                               | `200 { project }`              |
+| PATCH  | `/:projectId`               | `project.write`  | `{ version, ...fields }`                                        | `200 { project }`              |
+| DELETE | `/:projectId`               | `project.delete` | –                                                               | `204`; its tasks are deleted   |
+| GET    | `/:projectId/tasks`         | `workspace.read` | –                                                               | `200 { tasks }`                |
+| POST   | `/:projectId/tasks`         | `project.write`  | `{ title, ...optional fields }` (see `createTaskRequestSchema`) | `201 { task }`                 |
+| GET    | `/:projectId/tasks/:taskId` | `workspace.read` | –                                                               | `200 { task }`                 |
+| PATCH  | `/:projectId/tasks/:taskId` | `project.write`  | `{ version, ...fields }`                                        | `200 { task }`                 |
+| DELETE | `/:projectId/tasks/:taskId` | `project.write`  | –                                                               | `204`                          |
+| GET    | `/:projectId/activity`      | `workspace.read` | `?limit=1..100` (default 30), `?cursor=`                        | `200 { events, nextCursor }`   |
+
+Optional task fields: `description`, `status`, `priority`, `isMilestone`, `assigneeId`,
+`startDate`, `dueDate`, `estimatedDays`, `blockedReason`.
+
+### Updates and versions
+
+Every PATCH must include `version`, the version the client last read. If the record has
+changed since, the API returns `409 VERSION_CONFLICT` and changes nothing; reload, re-apply,
+and send the new version. A PATCH that changes nothing returns the record without bumping the
+version or writing an event. In a PATCH, omitting a field leaves it as is, and `null` clears it.
+
+Rules the server applies to the merged record:
+
+- Due date ≥ start date (target ≥ start for projects), else `400` naming the field.
+- `assigneeId` must be a member of the workspace, else `400` on `assigneeId`.
+- Milestones always have `estimatedDays = 0`; a positive estimate is a `400`.
+- `completedAt` is set when status becomes `DONE` and cleared when it leaves `DONE`.
+- `blockedReason` is kept only while status is `BLOCKED`.
+
+### Activity events
+
+`eventType` is one of `project.created`, `project.updated`, `project.deleted`, `task.created`,
+`task.updated`, `task.deleted`, `task.unassigned`. For updates, `metadata.changes` maps each
+changed field to `[before, after]`. Events come newest first; pass `nextCursor` back as
+`?cursor=` for the next, older page (`null` means there are no more).
+
+```bash
+curl -i -X PATCH http://localhost:3000/api/orgs/acme/projects/<projectId>/tasks/<taskId> \
+  -H 'Content-Type: application/json' -b 'orbit_session=<token>' \
+  -d '{"version":3,"status":"DONE"}'
 ```

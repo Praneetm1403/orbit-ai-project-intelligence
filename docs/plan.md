@@ -76,6 +76,11 @@ the M9 week absorbs some of it.
 Calendar-day scheduling only, no realtime updates, no email, in-memory rate limiting (per
 instance), invite code is a shared secret, no organization or account deletion.
 
+From M3: lists are bounded rather than paginated (200 projects per workspace, 1,000 tasks per
+project; the activity feed is cursor-paginated). The board changes status through the task
+editor, not drag and drop. Other people's edits appear on refetch (window focus or your own
+next change), not live; the version check makes this safe.
+
 ## Needed from you, and when
 
 | When | What                                                                                                                                               |

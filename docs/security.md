@@ -33,6 +33,19 @@ Describes what is implemented. Limitations are listed honestly at the end.
 - **Invite codes** are 128-bit random values, visible only to OWNERs, and replaceable. Replacing a
   code invalidates the old one immediately.
 
+## Projects and tasks (M3)
+
+- Projects are looked up by `(id, organization_id = the caller's workspace)`, and tasks by
+  `(id, project_id)` after that. A real id from another workspace is a 404 (tested).
+- **Composite foreign key** `tasks(project_id, organization_id) → projects(id, organization_id)`:
+  even a buggy query can't store a task whose workspace differs from its project's (tested by
+  writing to the database directly).
+- Assignees must be members. The assignment reads the membership row `FOR SHARE`, and member
+  removal deletes that row before unassigning tasks, so an assignment racing a removal can't
+  leave a task assigned to someone who left (tested concurrently).
+- Writes need `project.write`; deleting a whole project needs `project.delete` (OWNER).
+- History is append-only: no API updates or deletes activity events.
+
 ## Data handling
 
 - Request logs record method, URL, status, duration and request id: no headers, no bodies.

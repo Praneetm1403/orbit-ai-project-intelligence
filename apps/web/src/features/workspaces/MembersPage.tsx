@@ -1,22 +1,13 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
-import {
-  can,
-  memberSchema,
-  membersResponseSchema,
-  ROLES,
-  type Member,
-  type Role,
-} from '@orbit/shared';
+import { can, memberSchema, ROLES, type Member, type Role } from '@orbit/shared';
 import { api, errorMessage } from '../../lib/api';
 import { Alert, Button, Card, RoleBadge, Spinner } from '../../components/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { meQueryKey, useMe } from '../auth/session';
-import { useWorkspace, useWorkspaceSlug, workspaceQueryKey } from './useWorkspace';
-
-const membersKey = (slug: string) => ['workspace', slug, 'members'] as const;
+import { useMembers, useWorkspace, useWorkspaceSlug, workspaceQueryKey } from './useWorkspace';
 
 function InviteCodePanel() {
   const slug = useWorkspaceSlug();
@@ -153,10 +144,7 @@ export function MembersPage() {
   const navigate = useNavigate();
   const [removing, setRemoving] = useState<Member | null>(null);
 
-  const members = useQuery({
-    queryKey: membersKey(slug),
-    queryFn: async () => (await api.get(`/orgs/${slug}/members`, membersResponseSchema)).members,
-  });
+  const members = useMembers();
 
   const selfId = me.data?.user.id;
   const remove = useMutation({
@@ -167,7 +155,8 @@ export function MembersPage() {
         await queryClient.invalidateQueries({ queryKey: meQueryKey });
         void navigate('/', { replace: true });
       } else {
-        await queryClient.invalidateQueries({ queryKey: membersKey(slug) });
+        // Whole workspace, not just members: their tasks were unassigned too.
+        await queryClient.invalidateQueries({ queryKey: workspaceQueryKey(slug) });
       }
     },
   });

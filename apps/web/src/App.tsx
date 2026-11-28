@@ -1,11 +1,12 @@
 import { Link, Route, Routes } from 'react-router';
 import { HomeRedirect, RedirectIfAuthed, RequireAuth } from './features/auth/guards';
 import { LoginPage } from './features/auth/LoginPage';
+import { ProjectPage } from './features/projects/ProjectPage';
+import { ProjectsPage } from './features/projects/ProjectsPage';
 import { RegisterPage } from './features/auth/RegisterPage';
 import { SystemStatus } from './features/system/SystemStatus';
 import { MembersPage } from './features/workspaces/MembersPage';
 import { OnboardingPage } from './features/workspaces/OnboardingPage';
-import { WorkspaceHome } from './features/workspaces/WorkspaceHome';
 import { WorkspaceLayout } from './features/workspaces/WorkspaceLayout';
 
 function NotFoundPage() {
@@ -63,7 +64,8 @@ export function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<WorkspaceHome />} />
+        <Route index element={<ProjectsPage />} />
+        <Route path="projects/:projectId" element={<ProjectPage />} />
         <Route path="members" element={<MembersPage />} />
       </Route>
       <Route path="/status" element={<StatusPage />} />

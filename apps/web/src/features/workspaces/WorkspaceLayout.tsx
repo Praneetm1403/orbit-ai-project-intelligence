@@ -1,16 +1,30 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { RoleBadge, Spinner, Button } from '../../components/ui';
 import { ApiError, errorMessage } from '../../lib/api';
 import { useLogout, useMe } from '../auth/session';
 import { useWorkspace, useWorkspaceSlug } from './useWorkspace';
 
-function NavItem({ to, children, end }: { to: string; children: string; end?: boolean }) {
+/**
+ * `activeAlso`: extra path segment that also counts as this item, so "Projects" stays
+ * highlighted on /w/acme/projects/<id> but not on /w/acme/members.
+ */
+function NavItem({
+  to,
+  children,
+  activeAlso,
+}: {
+  to: string;
+  children: string;
+  activeAlso?: string;
+}) {
+  const { pathname } = useLocation();
+  const alsoActive = activeAlso ? pathname.startsWith(`${to}${activeAlso}`) : false;
   return (
     <NavLink
       to={to}
-      end={end}
+      end={Boolean(activeAlso)}
       className={({ isActive }) =>
-        `rounded-md px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-canvas text-ink' : 'text-muted hover:text-ink'}`
+        `rounded-md px-3 py-1.5 text-sm font-medium ${isActive || alsoActive ? 'bg-canvas text-ink' : 'text-muted hover:text-ink'}`
       }
     >
       {children}
@@ -65,8 +79,8 @@ export function WorkspaceLayout() {
           </Link>
           <WorkspaceSwitcher />
           <nav aria-label="Workspace" className="flex gap-1">
-            <NavItem to={`/w/${slug}`} end>
-              Overview
+            <NavItem to={`/w/${slug}`} activeAlso="/projects/">
+              Projects
             </NavItem>
             <NavItem to={`/w/${slug}/members`}>Members</NavItem>
           </nav>

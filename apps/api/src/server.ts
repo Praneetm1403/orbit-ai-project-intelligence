@@ -17,7 +17,7 @@ function main(): void {
 
   const logger = createLogger(config);
   const db = createDb(config.databaseUrl);
-  const app = createApp({ db, logger });
+  const app = createApp({ config, db, logger });
 
   const server = app.listen(config.port, () => {
     logger.info({ port: config.port, env: config.nodeEnv }, 'api listening');

@@ -37,6 +37,16 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
+    // In tests, HTTP response bodies are untyped (`any`) by nature; the assertions themselves
+    // check their shape. Application code keeps the strict rules.
+    files: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+    },
+  },
+  {
     // Plain JS config files are not part of any tsconfig
     files: ['**/*.js'],
     ...tseslint.configs.disableTypeChecked,

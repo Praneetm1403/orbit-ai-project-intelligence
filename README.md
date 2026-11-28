@@ -8,17 +8,20 @@ plans, and requires human approval before any recommended change is applied.
 
 ## Status
 
-**M1: Foundation.** What exists today:
+**M2: Authentication and workspaces.** What exists today:
 
-- npm-workspaces monorepo: `apps/api` (Express 5 + Prisma), `apps/web` (React 19 + Vite),
-  `packages/shared` (Zod schemas shared by both).
-- API skeleton: validated config, structured logging with request IDs, a consistent error
-  format, and liveness/readiness health checks.
-- First database migration: users, sessions, organizations, memberships.
-- Web shell showing live API and database status.
-- Unit, component and integration tests; CI on GitHub Actions.
+- **Accounts:** register, sign in, sign out. Passwords are hashed with argon2id; sessions use a
+  hashed token stored in an httpOnly cookie.
+- **Workspaces:** create one (you become OWNER) or join with an invite code. A workspace switcher
+  is in the header.
+- **Members page:** OWNERs change roles (Owner / Member / Viewer), remove members, and view or
+  replace the invite code. Anyone can leave. A workspace always keeps at least one owner.
+- **Tenant isolation:** you can't read or change a workspace you don't belong to, and can't
+  even tell whether it exists.
+- **Foundation (M1):** npm-workspaces monorepo, validated config, structured logs with request
+  IDs, a consistent error format, health checks, and CI.
 
-No product features (sign-in, projects, tasks) exist yet. See [`docs/plan.md`](docs/plan.md).
+Projects, tasks and the dependency graph are next (M3–M4). See [`docs/plan.md`](docs/plan.md).
 
 ## Prerequisites
 
@@ -102,6 +105,8 @@ Open http://localhost:5173. The status card should show the API and database as 
 | [docs/prd.md](docs/prd.md)                   | Product requirements, MVP scope, acceptance criteria |
 | [docs/architecture.md](docs/architecture.md) | Components, request flow, failure paths              |
 | [docs/database.md](docs/database.md)         | Schema, relationships, constraints, indexes          |
+| [docs/api.md](docs/api.md)                   | Endpoints, error codes, permissions                  |
+| [docs/security.md](docs/security.md)         | Auth, tenant isolation, known limitations            |
 | [docs/testing.md](docs/testing.md)           | Test layers and commands                             |
 | [docs/plan.md](docs/plan.md)                 | Milestones and risk register                         |
 | [docs/decisions/](docs/decisions/)           | Architectural decision records                       |

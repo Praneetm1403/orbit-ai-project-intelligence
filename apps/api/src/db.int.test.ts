@@ -1,37 +1,21 @@
 import request from 'supertest';
 import { Prisma } from '@prisma/client';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from './app';
-import { loadConfig } from './config/env';
-import { createDb } from './lib/db';
-import { testLogger } from './test/helpers';
+import { db, makeApp, resetDb } from './test/db';
 
 /**
  * Integration tests: real PostgreSQL with migrations applied (see `npm run test:int`).
  * They prove the migration produced the constraints docs/database.md promises.
  */
-const config = loadConfig();
-if (!config.databaseUrl.includes('test')) {
-  // Guard against wiping a development database by pointing tests at the wrong URL.
-  throw new Error('Integration tests must run against a database whose name contains "test"');
-}
-const db = createDb(config.databaseUrl);
-
-beforeEach(async () => {
-  // CASCADE clears dependent tables (sessions, memberships) too.
-  await db.$executeRaw`TRUNCATE users, organizations RESTART IDENTITY CASCADE`;
-});
-
-afterAll(async () => {
-  await db.$disconnect();
-});
+beforeEach(resetDb);
+afterAll(() => db.$disconnect());
 
 const isUniqueViolation = (err: unknown) =>
   err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
 
 describe('GET /api/health/ready against a real database', () => {
   it('reports the database as ok', async () => {
-    const res = await request(createApp({ db, logger: testLogger })).get('/api/health/ready');
+    const res = await request(makeApp()).get('/api/health/ready');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ok', checks: { database: 'ok' } });
   });

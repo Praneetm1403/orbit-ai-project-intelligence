@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { apiErrorBodySchema, readinessResponseSchema } from '@orbit/shared';
 import { createApp } from './app';
 import type { Db } from './lib/db';
-import { testLogger } from './test/helpers';
+import { testConfig, testLogger } from './test/helpers';
 
 /**
  * Unit tests for the HTTP shell: no real database. The database is replaced by a tiny fake
@@ -19,7 +19,8 @@ function fakeDb(behavior: 'up' | 'down'): Db {
   return fake as unknown as Db;
 }
 
-const appWith = (db: 'up' | 'down') => createApp({ db: fakeDb(db), logger: testLogger });
+const appWith = (db: 'up' | 'down') =>
+  createApp({ config: testConfig(), db: fakeDb(db), logger: testLogger });
 
 describe('health endpoints', () => {
   it('GET /api/health/live is 200 even when the database is down', async () => {

@@ -15,6 +15,9 @@ const envSchema = z.object({
     .refine((v) => v.startsWith('postgresql://') || v.startsWith('postgres://'), {
       message: 'DATABASE_URL must be a postgresql:// connection string',
     }),
+  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  /** Max auth attempts (register, login, join) per client IP per 15-minute window. */
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
 });
 
 export type Config = {
@@ -22,6 +25,10 @@ export type Config = {
   port: number;
   logLevel: z.infer<typeof envSchema>['LOG_LEVEL'];
   databaseUrl: string;
+  sessionTtlMs: number;
+  authRateLimit: { windowMs: number; max: number };
+  /** Cookies get the Secure flag (HTTPS only) in production. */
+  secureCookies: boolean;
 };
 
 export class ConfigError extends Error {
@@ -45,5 +52,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: e.PORT,
     logLevel: e.LOG_LEVEL,
     databaseUrl: e.DATABASE_URL,
+    sessionTtlMs: e.SESSION_TTL_DAYS * 24 * 60 * 60 * 1000,
+    authRateLimit: { windowMs: 15 * 60 * 1000, max: e.AUTH_RATE_LIMIT_MAX },
+    secureCookies: e.NODE_ENV === 'production',
   };
 }

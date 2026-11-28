@@ -1,30 +1,28 @@
-import { Route, Routes } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
+import { HomeRedirect, RedirectIfAuthed, RequireAuth } from './features/auth/guards';
+import { LoginPage } from './features/auth/LoginPage';
+import { RegisterPage } from './features/auth/RegisterPage';
 import { SystemStatus } from './features/system/SystemStatus';
-
-function HomePage() {
-  return (
-    <main className="mx-auto max-w-xl px-4 py-16">
-      <header className="mb-8">
-        <p className="text-sm font-medium text-accent">Orbit</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-          Project intelligence workspace
-        </h1>
-        <p className="mt-2 text-muted">
-          Foundation build. Sign-in and workspaces arrive in the next milestone.
-        </p>
-      </header>
-      <SystemStatus />
-    </main>
-  );
-}
+import { MembersPage } from './features/workspaces/MembersPage';
+import { OnboardingPage } from './features/workspaces/OnboardingPage';
+import { WorkspaceHome } from './features/workspaces/WorkspaceHome';
+import { WorkspaceLayout } from './features/workspaces/WorkspaceLayout';
 
 function NotFoundPage() {
   return (
     <main className="mx-auto max-w-xl px-4 py-16">
       <h1 className="text-2xl font-semibold">Page not found</h1>
-      <a href="/" className="mt-4 inline-block text-accent underline">
+      <Link to="/" className="mt-4 inline-block text-accent underline">
         Back to home
-      </a>
+      </Link>
+    </main>
+  );
+}
+
+function StatusPage() {
+  return (
+    <main className="mx-auto max-w-xl px-4 py-16">
+      <SystemStatus />
     </main>
   );
 }
@@ -32,7 +30,43 @@ function NotFoundPage() {
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route path="/" element={<HomeRedirect />} />
+      <Route
+        path="/login"
+        element={
+          <RedirectIfAuthed>
+            <LoginPage />
+          </RedirectIfAuthed>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <RedirectIfAuthed>
+            <RegisterPage />
+          </RedirectIfAuthed>
+        }
+      />
+      <Route
+        path="/onboarding"
+        element={
+          <RequireAuth>
+            <OnboardingPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/w/:slug"
+        element={
+          <RequireAuth>
+            <WorkspaceLayout />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<WorkspaceHome />} />
+        <Route path="members" element={<MembersPage />} />
+      </Route>
+      <Route path="/status" element={<StatusPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

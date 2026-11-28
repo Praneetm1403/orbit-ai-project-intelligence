@@ -37,6 +37,20 @@ lint, typecheck and unit tests: the same gates as CI, minus integration tests an
   cascade deletes of sessions/memberships.
 - **Web** (`SystemStatus.test.tsx`): ready, 503 and network-failure states render correctly.
 
+## What M2 tests cover
+
+| File                                            | Tests | Highlights                                                                                                                                                                                                                          |
+| ----------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/permissions.test.ts`                    | 4     | The permission matrix matches the documented table                                                                                                                                                                                  |
+| `shared/auth.test.ts`                           | 6     | Email normalization, password length bounds, slug rules                                                                                                                                                                             |
+| `api/lib/crypto.test.ts`                        | 5     | argon2id format, salting, malformed-hash safety, token entropy                                                                                                                                                                      |
+| `api/modules/auth/auth.int.test.ts`             | 12    | Only hashes stored; cookie flags; case-insensitive duplicate email; identical errors for wrong password and unknown email; rate limit → 429; form-encoded body → 415; logout invalidates a copied cookie; expired sessions rejected |
+| `api/modules/orgs/orgs.int.test.ts`             | 12    | Create/join/regenerate invite; MEMBER and VIEWER refused by the API; last-owner rule; **two owners demoting each other concurrently leaves exactly one owner**                                                                      |
+| `api/modules/orgs/tenant-isolation.int.test.ts` | 6     | Two tenants: every read/write on the other's workspace is 404 and changes nothing; a forbidden workspace is indistinguishable from a missing one                                                                                    |
+| `web/features/auth/LoginPage.test.tsx`          | 3     | Client validation blocks the request; server error shown; signed-out users redirected                                                                                                                                               |
+
+Totals after M2: **39 unit/component tests (12 shared, 21 API, 6 web), 38 integration tests.**
+
 ## Mocking policy
 
 - Unit tests replace external dependencies with small fakes (e.g. a fake DB with only `$queryRaw`).

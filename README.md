@@ -1,1 +1,107 @@
-# orbit-ai-project-intelligence
+# Orbit: AI Project Intelligence for Engineering Teams
+
+> Your team's project workspace that doesn't just track work. It understands what changes mean.
+
+Orbit is a project workspace for small software teams. It models tasks as a dependency graph,
+detects delivery risks with a deterministic engine, uses AI to explain those risks and draft
+plans, and requires human approval before any recommended change is applied.
+
+## Status
+
+**M1: Foundation.** What exists today:
+
+- npm-workspaces monorepo: `apps/api` (Express 5 + Prisma), `apps/web` (React 19 + Vite),
+  `packages/shared` (Zod schemas shared by both).
+- API skeleton: validated config, structured logging with request IDs, a consistent error
+  format, and liveness/readiness health checks.
+- First database migration: users, sessions, organizations, memberships.
+- Web shell showing live API and database status.
+- Unit, component and integration tests; CI on GitHub Actions.
+
+No product features (sign-in, projects, tasks) exist yet. See [`docs/plan.md`](docs/plan.md).
+
+## Prerequisites
+
+- **Node.js 22.13 or newer** (`node --version`). Some lint tooling warns on older 22.x releases.
+- **PostgreSQL 17**, installed locally or via Docker (see below).
+- Git.
+
+## Setup
+
+```bash
+git clone https://github.com/Praneetm1403/orbit-ai-project-intelligence.git
+cd orbit-ai-project-intelligence
+npm install
+```
+
+### 1. Database
+
+**Option A: local PostgreSQL** (default). Run once as the PostgreSQL superuser:
+
+```bash
+psql -U postgres -h localhost -f scripts/setup-local-db.sql
+```
+
+This creates an `orbit` role (local-only password) and the `orbit_dev` and `orbit_test` databases.
+
+**Option B: Docker.** `docker compose up -d` starts PostgreSQL on port **5433** with both
+databases. Use port 5433 in the URLs in the next step.
+
+### 2. Environment files
+
+```bash
+cp apps/api/.env.example apps/api/.env
+cp apps/api/.env.example apps/api/.env.test
+```
+
+In `.env.test`, set `NODE_ENV=test`, `LOG_LEVEL=silent`, and change the database name in
+`DATABASE_URL` to `orbit_test`. Both files are gitignored.
+
+### 3. Migrate and run
+
+```bash
+npm run db:migrate   # apply migrations to orbit_dev
+npm run dev          # API on :3000, web on http://localhost:5173
+```
+
+Open http://localhost:5173. The status card should show the API and database as operational.
+
+## Commands
+
+| Command              | What it does                                                |
+| -------------------- | ----------------------------------------------------------- |
+| `npm run dev`        | API (watch mode) + web dev server                           |
+| `npm run check`      | Format check, lint, typecheck, unit tests                   |
+| `npm test`           | Unit and component tests                                    |
+| `npm run test:int`   | Migrate `orbit_test`, then run integration tests against it |
+| `npm run build`      | Production build of web and API                             |
+| `npm run db:migrate` | Create/apply migrations in development                      |
+| `npm run db:studio`  | Browse the dev database in Prisma Studio                    |
+| `npm run format`     | Format all files with Prettier                              |
+
+## Git workflow
+
+`main` is protected: changes arrive through pull requests with passing CI. Branch names:
+`feat/…`, `fix/…`, `docs/…`, `chore/…`. Commits follow
+[Conventional Commits](https://www.conventionalcommits.org/).
+
+## Troubleshooting
+
+| Symptom                                                        | Fix                                                                       |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `Invalid configuration: DATABASE_URL ...` on start             | `apps/api/.env` missing or malformed; copy from `.env.example`            |
+| `password authentication failed for user "orbit"`              | Run `scripts/setup-local-db.sql`, or check the password in `DATABASE_URL` |
+| Readiness shows database unavailable                           | Is PostgreSQL running? On Windows: `Get-Service postgresql*`              |
+| `prisma migrate dev` says permission denied to create database | The `orbit` role needs `CREATEDB` (the setup script grants it)            |
+| Port 5432 already in use with Docker                           | Compose already uses 5433; check your `DATABASE_URL` port                 |
+
+## Documentation
+
+| Document                                     | Contents                                             |
+| -------------------------------------------- | ---------------------------------------------------- |
+| [docs/prd.md](docs/prd.md)                   | Product requirements, MVP scope, acceptance criteria |
+| [docs/architecture.md](docs/architecture.md) | Components, request flow, failure paths              |
+| [docs/database.md](docs/database.md)         | Schema, relationships, constraints, indexes          |
+| [docs/testing.md](docs/testing.md)           | Test layers and commands                             |
+| [docs/plan.md](docs/plan.md)                 | Milestones and risk register                         |
+| [docs/decisions/](docs/decisions/)           | Architectural decision records                       |

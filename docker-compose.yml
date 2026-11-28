@@ -1,0 +1,27 @@
+# Optional: PostgreSQL in Docker, for developers who don't have PostgreSQL installed locally.
+#   docker compose up -d
+# Exposed on port 5433 so it never clashes with a locally installed PostgreSQL on 5432.
+# Then in apps/api/.env use:
+#   DATABASE_URL=postgresql://orbit:orbit_local_dev@localhost:5433/orbit_dev
+# The init script creates orbit_test as well.
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: orbit
+      POSTGRES_PASSWORD: orbit_local_dev
+      POSTGRES_DB: orbit_dev
+    ports:
+      - '5433:5432'
+    volumes:
+      - orbit-pgdata:/var/lib/postgresql/data
+      - ./scripts/docker-init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U orbit -d orbit_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  orbit-pgdata:

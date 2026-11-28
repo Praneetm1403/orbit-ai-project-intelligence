@@ -1,6 +1,6 @@
 # Orbit — Architecture
 
-Status: **Draft for review** · Describes the *planned* design. Sections are marked as
+Status: **Draft for review** · Describes the _planned_ design. Sections are marked as
 implemented once code exists.
 
 ## 1. Shape of the system
@@ -28,7 +28,7 @@ flowchart LR
 ```
 
 Why one process: one developer, one deployable, no network hops between modules, and
-transactions that span modules (e.g. *accept plan* writes projects, tasks, dependencies and
+transactions that span modules (e.g. _accept plan_ writes projects, tasks, dependencies and
 activity together). Module boundaries are enforced by folder structure and imports, not by
 the network.
 
@@ -65,11 +65,11 @@ database.
 
 ## 3. Layering inside a module
 
-| Layer | Responsibility | Must not |
-|---|---|---|
-| `*.routes.ts` (controller) | Parse/validate request with Zod, call service, shape HTTP response | Contain business rules or SQL |
-| `*.service.ts` | Business rules, authorization decisions, transactions, activity events | Know about `req`/`res` |
-| `*.repo.ts` | Prisma queries, always scoped by `organizationId` | Make business decisions |
+| Layer                      | Responsibility                                                         | Must not                      |
+| -------------------------- | ---------------------------------------------------------------------- | ----------------------------- |
+| `*.routes.ts` (controller) | Parse/validate request with Zod, call service, shape HTTP response     | Contain business rules or SQL |
+| `*.service.ts`             | Business rules, authorization decisions, transactions, activity events | Know about `req`/`res`        |
+| `*.repo.ts`                | Prisma queries, always scoped by `organizationId`                      | Make business decisions       |
 
 Repos take a transaction client (`tx`) parameter so a service can compose several repos in
 one transaction.
@@ -97,31 +97,31 @@ client never supplies a trusted `organizationId`, `userId` or role.
 
 ## 5. Module responsibilities
 
-| Module | Owns | Key rules |
-|---|---|---|
-| auth | users, sessions | argon2id hashing; opaque session tokens stored hashed; rate-limited |
-| orgs | organizations, memberships, invite code | last OWNER cannot leave or be demoted |
-| projects | projects | archived projects are read-only |
-| tasks | tasks | optimistic concurrency via `version`; assignee must be a member |
-| dependencies | task_dependencies | DAG invariant; serialized per project (see §7) |
-| risk | analysis snapshots, findings | calls `risk-engine`; never calls AI itself |
-| planner | plan drafts | AI output validated; accept is one transaction |
-| proposals | change proposals | OWNER approval; stale detection; exactly-once apply |
-| activity | activity events | append-only; written inside callers' transactions |
-| ai | provider adapters, request log | timeouts, bounded retries, schema validation |
+| Module       | Owns                                    | Key rules                                                           |
+| ------------ | --------------------------------------- | ------------------------------------------------------------------- |
+| auth         | users, sessions                         | argon2id hashing; opaque session tokens stored hashed; rate-limited |
+| orgs         | organizations, memberships, invite code | last OWNER cannot leave or be demoted                               |
+| projects     | projects                                | archived projects are read-only                                     |
+| tasks        | tasks                                   | optimistic concurrency via `version`; assignee must be a member     |
+| dependencies | task_dependencies                       | DAG invariant; serialized per project (see §7)                      |
+| risk         | analysis snapshots, findings            | calls `risk-engine`; never calls AI itself                          |
+| planner      | plan drafts                             | AI output validated; accept is one transaction                      |
+| proposals    | change proposals                        | OWNER approval; stale detection; exactly-once apply                 |
+| activity     | activity events                         | append-only; written inside callers' transactions                   |
+| ai           | provider adapters, request log          | timeouts, bounded retries, schema validation                        |
 
 ## 6. Authorization model
 
-| Action | OWNER | MEMBER | VIEWER |
-|---|:-:|:-:|:-:|
-| Read workspace, projects, tasks, graph, risks, activity | ✓ | ✓ | ✓ |
-| Create / edit projects, tasks, dependencies | ✓ | ✓ | — |
-| Delete project | ✓ | — | — |
-| Generate / accept AI plan | ✓ | ✓ | — |
-| Request AI risk explanation | ✓ | ✓ | — |
-| Create change proposal | ✓ | ✓ | — |
-| **Approve / reject proposal** | ✓ | — | — |
-| Manage members, roles, invite code | ✓ | — | — |
+| Action                                                  | OWNER | MEMBER | VIEWER |
+| ------------------------------------------------------- | :---: | :----: | :----: |
+| Read workspace, projects, tasks, graph, risks, activity |   ✓   |   ✓    |   ✓    |
+| Create / edit projects, tasks, dependencies             |   ✓   |   ✓    |   —    |
+| Delete project                                          |   ✓   |   —    |   —    |
+| Generate / accept AI plan                               |   ✓   |   ✓    |   —    |
+| Request AI risk explanation                             |   ✓   |   ✓    |   —    |
+| Create change proposal                                  |   ✓   |   ✓    |   —    |
+| **Approve / reject proposal**                           |   ✓   |   —    |   —    |
+| Manage members, roles, invite code                      |   ✓   |   —    |   —    |
 
 Non-members get `404` (not `403`) for org resources, so the API does not reveal whether
 another organization's resource exists.
@@ -138,29 +138,30 @@ Cost: O(V + E) worst case.
 
 **Race condition.** Two concurrent requests could each add an edge that is safe alone but
 forms a cycle together. The service therefore takes `SELECT ... FROM projects WHERE id = ? FOR UPDATE`
-inside the transaction before checking, which serializes dependency writes *per project*.
+inside the transaction before checking, which serializes dependency writes _per project_.
 
 **Scheduling model** (documented assumptions, ADR-0005):
+
 - Calendar days; no weekends/holidays; finish-to-start with zero lag.
 - Duration = `estimatedDays`; if absent but both `startDate` and `dueDate` exist, duration is
-  inferred from them and marked *inferred*; otherwise duration is **unknown**.
+  inferred from them and marked _inferred_; otherwise duration is **unknown**.
 - Forward pass in topological order (Kahn's algorithm, O(V + E)):
   `projectedStart = max(today, plannedStart, max(projectedFinish of predecessors))`,
   `projectedFinish = projectedStart + duration`. DONE tasks use their completion date.
-- Unknown durations propagate *uncertainty* downstream instead of numbers.
+- Unknown durations propagate _uncertainty_ downstream instead of numbers.
 - Slack = `dueDate − projectedFinish`. Critical chain = predecessors with zero or negative
   slack traced back from the latest-finishing milestone.
 
 **Finding types and certainty.**
 
-| Type | Meaning | Certainty |
-|---|---|---|
-| OVERDUE | due date passed, not DONE | CONFIRMED |
-| BLOCKED | has unfinished predecessors (can't start) or status BLOCKED | CONFIRMED |
-| DUE_SOON | due within 3 days, not DONE | CONFIRMED |
-| PROJECTED_LATE | projected finish after due date, full data on the path | PROJECTED |
-| DOWNSTREAM_IMPACT | an upstream task is late/blocked; this task may slip | PROJECTED or POSSIBLE |
-| MISSING_SCHEDULE_DATA | no duration/dates, forecast unknown past this point | — |
+| Type                  | Meaning                                                     | Certainty             |
+| --------------------- | ----------------------------------------------------------- | --------------------- |
+| OVERDUE               | due date passed, not DONE                                   | CONFIRMED             |
+| BLOCKED               | has unfinished predecessors (can't start) or status BLOCKED | CONFIRMED             |
+| DUE_SOON              | due within 3 days, not DONE                                 | CONFIRMED             |
+| PROJECTED_LATE        | projected finish after due date, full data on the path      | PROJECTED             |
+| DOWNSTREAM_IMPACT     | an upstream task is late/blocked; this task may slip        | PROJECTED or POSSIBLE |
+| MISSING_SCHEDULE_DATA | no duration/dates, forecast unknown past this point         | —                     |
 
 Every finding carries `evidence` (task IDs, edge path, dates used) and `assumptions`.
 
@@ -174,8 +175,13 @@ since last review" can diff snapshots. See [ADR-0004](decisions/0004-risk-on-rea
 ```ts
 interface LlmProvider {
   name: string;
-  generateJson(req: { system: string; user: string; schemaName: string;
-                      jsonSchema: object; timeoutMs: number }): Promise<{ text: string; usage?: Usage }>;
+  generateJson(req: {
+    system: string;
+    user: string;
+    schemaName: string;
+    jsonSchema: object;
+    timeoutMs: number;
+  }): Promise<{ text: string; usage?: Usage }>;
 }
 ```
 
@@ -183,6 +189,7 @@ Adapters: `MockProvider` (deterministic fixtures, used by all automated tests), 
 first, Claude/OpenAI later. Chosen by `AI_PROVIDER` env var. Only `modules/ai` imports an SDK.
 
 Pipeline for every AI call:
+
 1. Build prompt from **structured evidence** produced by the app (never raw DB access).
 2. Call provider with timeout (default 30 s).
 3. `JSON.parse` + Zod validate. Then **semantic validation** (e.g. plan dependencies refer to
@@ -191,7 +198,7 @@ Pipeline for every AI call:
 5. Log an `ai_requests` row: provider, model, status, attempts, latency, token counts — **no prompt or response text**.
 
 The LLM never receives credentials, never produces SQL, and never mutates data. Its output becomes
-a *draft* or *proposal* that the normal services validate and a human accepts.
+a _draft_ or _proposal_ that the normal services validate and a human accepts.
 
 AI calls are synchronous with a timeout (no queue). See [ADR-0002](decisions/0002-no-queue-initially.md).
 
@@ -204,6 +211,7 @@ PENDING ──approve (OWNER)──▶ APPLIED
 ```
 
 Approve = validate + apply in **one transaction**:
+
 1. `SELECT ... FROM change_proposals WHERE id=? FOR UPDATE` — a concurrent approval blocks
    here until the first commits; if status is no longer `PENDING`, return the current state
    without applying anything (exactly-once).
@@ -214,21 +222,21 @@ Approve = validate + apply in **one transaction**:
 
 ## 10. Failure paths
 
-| Failure | Behavior |
-|---|---|
-| Database unavailable | `/health/ready` returns 503; requests return 503 `DATABASE_UNAVAILABLE`; no partial writes (transactions) |
-| AI timeout / provider down | `503 AI_UNAVAILABLE`; risk panel shows deterministic findings + notice; planner shows retry option |
-| AI returns invalid JSON | bounded retries → `502 AI_INVALID_OUTPUT`; nothing persisted |
-| Two users edit same task | second gets `409 CONFLICT` with current version; UI offers reload |
-| Concurrent cycle-forming edges | per-project row lock serializes; second gets `422 DEPENDENCY_CYCLE` |
-| Proposal approved twice | conditional status update → applied once; second call returns current state |
-| Proposal based on old data | `409 PROPOSAL_STALE`; user regenerates |
-| Server crash mid-request | transaction rolled back by Postgres |
+| Failure                        | Behavior                                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Database unavailable           | `/api/health/ready` returns 503; requests return 503 `DATABASE_UNAVAILABLE`; no partial writes (transactions) |
+| AI timeout / provider down     | `503 AI_UNAVAILABLE`; risk panel shows deterministic findings + notice; planner shows retry option        |
+| AI returns invalid JSON        | bounded retries → `502 AI_INVALID_OUTPUT`; nothing persisted                                              |
+| Two users edit same task       | second gets `409 CONFLICT` with current version; UI offers reload                                         |
+| Concurrent cycle-forming edges | per-project row lock serializes; second gets `422 DEPENDENCY_CYCLE`                                       |
+| Proposal approved twice        | conditional status update → applied once; second call returns current state                               |
+| Proposal based on old data     | `409 PROPOSAL_STALE`; user regenerates                                                                    |
+| Server crash mid-request       | transaction rolled back by Postgres                                                                       |
 
 ## 11. Observability
 
 - `pino` JSON logs; every line has `requestId`; sensitive fields redacted by config.
-- `GET /health/live` (process up), `GET /health/ready` (DB reachable).
+- `GET /api/health/live` (process up), `GET /api/health/ready` (DB reachable, 2 s timeout). *Implemented in M1.*
 - `ai_requests` table gives AI latency/failure rates for benchmarks.
 
 ## 12. Deployment (planned, M8)

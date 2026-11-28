@@ -1,11 +1,21 @@
 import express, { type Express } from 'express';
+import cookieParser from 'cookie-parser';
+import type { Config } from './config/env';
 import type { Db } from './lib/db';
 import type { Logger } from './lib/logger';
-import { requestLogger } from './middleware/request-logger';
+import './lib/context';
+import { authenticate } from './middleware/auth';
 import { apiNotFound, errorHandler } from './middleware/error-handler';
+import { requestLogger } from './middleware/request-logger';
+import { requireJsonBody } from './middleware/security';
+import { authRouter } from './modules/auth/auth.routes';
+import { createAuthService } from './modules/auth/auth.service';
 import { healthRouter } from './modules/health/health.routes';
+import { orgsRouter } from './modules/orgs/orgs.routes';
+import { createOrgsService } from './modules/orgs/orgs.service';
 
 export type AppDeps = {
+  config: Config;
   db: Db;
   logger: Logger;
 };
@@ -16,18 +26,30 @@ export type AppDeps = {
  *
  * Express 5 forwards errors from async handlers to the error handler automatically,
  * so route code can simply `throw`.
+ *
+ * Middleware order matters — each request passes through, top to bottom:
+ *   request id + logging → JSON-only check → body parser → cookies
+ *   → health (public, never touches sessions)
+ *   → authenticate (reads session cookie, sets req.auth if valid)
+ *   → feature routers → 404 → error handler
  */
-export function createApp({ db, logger }: AppDeps): Express {
+export function createApp({ config, db, logger }: AppDeps): Express {
   const app = express();
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // behind one proxy in production (Render), for correct client IPs
 
   app.use(requestLogger(logger));
+  app.use(requireJsonBody);
   app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
 
   const api = express.Router();
   api.use('/health', healthRouter(db));
+
+  api.use(authenticate(db));
+  api.use('/auth', authRouter(createAuthService(db, config), config));
+  api.use('/orgs', orgsRouter(createOrgsService(db), db, config));
   api.use(apiNotFound);
 
   app.use('/api', api);

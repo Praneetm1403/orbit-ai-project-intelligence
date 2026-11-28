@@ -11,7 +11,15 @@ describe('loadConfig', () => {
       port: 3000,
       logLevel: 'info',
       databaseUrl: validEnv.DATABASE_URL,
+      sessionTtlMs: 7 * 24 * 60 * 60 * 1000,
+      authRateLimit: { windowMs: 15 * 60 * 1000, max: 20 },
+      secureCookies: false,
     });
+  });
+
+  it('enables secure cookies only in production', () => {
+    expect(loadConfig({ ...validEnv, NODE_ENV: 'production' }).secureCookies).toBe(true);
+    expect(loadConfig({ ...validEnv, NODE_ENV: 'test' }).secureCookies).toBe(false);
   });
 
   it('coerces PORT from a string', () => {

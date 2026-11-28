@@ -28,3 +28,18 @@ export const forbidden = (message = 'You do not have permission to perform this 
 
 export const unauthenticated = (message = 'Authentication required') =>
   new AppError(401, 'UNAUTHENTICATED', message);
+
+/** A single-field validation failure detected by a service (e.g. against the merged record). */
+export const invalidField = (path: string, message: string) =>
+  new AppError(400, 'VALIDATION_ERROR', message, [{ path, message }]);
+
+/**
+ * Optimistic-concurrency failure: the client edited version N, but the record is no longer at N
+ * because someone else saved first. The client should reload and re-apply its change.
+ */
+export const versionConflict = (entity: 'task' | 'project') =>
+  new AppError(
+    409,
+    'VERSION_CONFLICT',
+    `This ${entity} was changed by someone else after you opened it. Reload to see the latest version.`,
+  );

@@ -20,7 +20,13 @@ const memberParamsSchema = z.object({ userId: z.uuid('Invalid user id') });
  * Every /:orgSlug route runs `loadWorkspace` first, which proves membership,
  * then `requirePermission`, which checks the role.
  */
-export function orgsRouter(orgs: OrgsService, db: Db, config: Config): Router {
+export function orgsRouter(
+  orgs: OrgsService,
+  db: Db,
+  config: Config,
+  /** Feature routers mounted under /:orgSlug, e.g. { '/projects': projectsRouter(...) }. */
+  workspaceRouters: Record<string, Router> = {},
+): Router {
   const router = Router();
   router.use(requireAuth);
 
@@ -61,6 +67,8 @@ export function orgsRouter(orgs: OrgsService, db: Db, config: Config): Router {
     await orgs.removeMember(getWorkspace(req), userId);
     res.status(204).end();
   });
+
+  for (const [path, child] of Object.entries(workspaceRouters)) scoped.use(path, child);
 
   router.use('/:orgSlug', scoped);
   return router;

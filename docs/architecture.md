@@ -222,21 +222,21 @@ Approve = validate + apply in **one transaction**:
 
 ## 10. Failure paths
 
-| Failure                        | Behavior                                                                                                  |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Failure                        | Behavior                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | Database unavailable           | `/api/health/ready` returns 503; requests return 503 `DATABASE_UNAVAILABLE`; no partial writes (transactions) |
-| AI timeout / provider down     | `503 AI_UNAVAILABLE`; risk panel shows deterministic findings + notice; planner shows retry option        |
-| AI returns invalid JSON        | bounded retries → `502 AI_INVALID_OUTPUT`; nothing persisted                                              |
-| Two users edit same task       | second gets `409 CONFLICT` with current version; UI offers reload                                         |
-| Concurrent cycle-forming edges | per-project row lock serializes; second gets `422 DEPENDENCY_CYCLE`                                       |
-| Proposal approved twice        | conditional status update → applied once; second call returns current state                               |
-| Proposal based on old data     | `409 PROPOSAL_STALE`; user regenerates                                                                    |
-| Server crash mid-request       | transaction rolled back by Postgres                                                                       |
+| AI timeout / provider down     | `503 AI_UNAVAILABLE`; risk panel shows deterministic findings + notice; planner shows retry option            |
+| AI returns invalid JSON        | bounded retries → `502 AI_INVALID_OUTPUT`; nothing persisted                                                  |
+| Two users edit same task       | second gets `409 CONFLICT` with current version; UI offers reload                                             |
+| Concurrent cycle-forming edges | per-project row lock serializes; second gets `422 DEPENDENCY_CYCLE`                                           |
+| Proposal approved twice        | conditional status update → applied once; second call returns current state                                   |
+| Proposal based on old data     | `409 PROPOSAL_STALE`; user regenerates                                                                        |
+| Server crash mid-request       | transaction rolled back by Postgres                                                                           |
 
 ## 11. Observability
 
 - `pino` JSON logs; every line has `requestId`; sensitive fields redacted by config.
-- `GET /api/health/live` (process up), `GET /api/health/ready` (DB reachable, 2 s timeout). *Implemented in M1.*
+- `GET /api/health/live` (process up), `GET /api/health/ready` (DB reachable, 2 s timeout). _Implemented in M1._
 - `ai_requests` table gives AI latency/failure rates for benchmarks.
 
 ## 12. Deployment (planned, M8)

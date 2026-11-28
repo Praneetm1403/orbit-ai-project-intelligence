@@ -87,13 +87,13 @@ Open http://localhost:5173. The status card should show the API and database as 
 
 ## Troubleshooting
 
-| Symptom                                                        | Fix                                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `Invalid configuration: DATABASE_URL ...` on start             | `apps/api/.env` missing or malformed; copy from `.env.example`           |
+| Symptom                                                        | Fix                                                                       |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `Invalid configuration: DATABASE_URL ...` on start             | `apps/api/.env` missing or malformed; copy from `.env.example`            |
 | `password authentication failed for user "orbit"`              | Run `scripts/setup-local-db.sql`, or check the password in `DATABASE_URL` |
-| Readiness shows database unavailable                           | Is PostgreSQL running? On Windows: `Get-Service postgresql*`             |
-| `prisma migrate dev` says permission denied to create database | The `orbit` role needs `CREATEDB` (the setup script grants it)           |
-| Port 5432 already in use with Docker                           | Compose already uses 5433; check your `DATABASE_URL` port                |
+| Readiness shows database unavailable                           | Is PostgreSQL running? On Windows: `Get-Service postgresql*`              |
+| `prisma migrate dev` says permission denied to create database | The `orbit` role needs `CREATEDB` (the setup script grants it)            |
+| Port 5432 already in use with Docker                           | Compose already uses 5433; check your `DATABASE_URL` port                 |
 
 ## Documentation
 

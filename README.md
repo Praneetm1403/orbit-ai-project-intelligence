@@ -8,20 +8,21 @@ plans, and requires human approval before any recommended change is applied.
 
 ## Status
 
-**M2: Authentication and workspaces.** What exists today:
+**M3: Projects and tasks.** What exists today:
 
-- **Accounts:** register, sign in, sign out. Passwords are hashed with argon2id; sessions use a
-  hashed token stored in an httpOnly cookie.
-- **Workspaces:** create one (you become OWNER) or join with an invite code. A workspace switcher
-  is in the header.
-- **Members page:** OWNERs change roles (Owner / Member / Viewer), remove members, and view or
-  replace the invite code. Anyone can leave. A workspace always keeps at least one owner.
-- **Tenant isolation:** you can't read or change a workspace you don't belong to, and can't
-  even tell whether it exists.
-- **Foundation (M1):** npm-workspaces monorepo, validated config, structured logs with request
-  IDs, a consistent error format, health checks, and CI.
+- **Projects:** create, edit, and delete (OWNER only), with status, start and target dates, and
+  progress (tasks done / total).
+- **Tasks:** board (by status) and table views, plus an editor for status, priority, assignee,
+  dates, estimate, milestone flag and blocked reason. Every save is **versioned**: if someone
+  else changed the task first, you're told and can load their version instead of overwriting it.
+- **Activity log:** every change is written in the same database transaction as the change
+  itself, recording who changed which field from what to what.
+- **Accounts and workspaces (M2):** sign-in; workspaces with Owner / Member / Viewer roles;
+  invite codes; strict tenant isolation. Removing a member unassigns their tasks.
+- **Foundation (M1):** npm-workspaces monorepo, validated config, structured logs, a
+  consistent error format, health checks, and CI.
 
-Projects, tasks and the dependency graph are next (M3–M4). See [`docs/plan.md`](docs/plan.md).
+The dependency graph is next (M4). See [`docs/plan.md`](docs/plan.md).
 
 ## Prerequisites
 
@@ -110,3 +111,4 @@ Open http://localhost:5173. The status card should show the API and database as 
 | [docs/testing.md](docs/testing.md)           | Test layers and commands                             |
 | [docs/plan.md](docs/plan.md)                 | Milestones and risk register                         |
 | [docs/decisions/](docs/decisions/)           | Architectural decision records                       |
+| [docs/learning/](docs/learning/)             | Study notes per milestone, with interview questions  |

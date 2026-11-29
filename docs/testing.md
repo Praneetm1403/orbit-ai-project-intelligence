@@ -49,7 +49,21 @@ lint, typecheck and unit tests: the same gates as CI, minus integration tests an
 | `api/modules/orgs/tenant-isolation.int.test.ts` | 6     | Two tenants: every read/write on the other's workspace is 404 and changes nothing; a forbidden workspace is indistinguishable from a missing one                                                                                    |
 | `web/features/auth/LoginPage.test.tsx`          | 3     | Client validation blocks the request; server error shown; signed-out users redirected                                                                                                                                               |
 
-Totals after M2: **39 unit/component tests (12 shared, 21 API, 6 web), 38 integration tests.**
+Totals after M2: 39 unit/component tests, 38 integration tests.
+
+## What M3 tests cover
+
+| File                                        | Tests | Highlights                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/tasks.test.ts`                      | 6     | Defaults, empty text → null, impossible dates, estimate bounds, `version` required on updates                                                                                                                                                                                                 |
+| `api/modules/projects/projects.int.test.ts` | 9     | Task counts; date order checked on the merged record; stale version → 409 with the first change kept; role matrix; delete cascades tasks but keeps history; cross-tenant ids → 404; **the composite FK refuses a cross-tenant task row**; cursor pagination                                   |
+| `api/modules/tasks/tasks.int.test.ts`       | 14    | completedAt / blockedReason / milestone rules; the activity log records exactly the changed fields; no-op saves skipped; **two simultaneous edits → exactly one 200 and one 409**; removing a member unassigns their tasks; **assigning during a removal never leaves a non-member assignee** |
+| `web/features/projects/TaskEditor.test.tsx` | 3     | Sends the version it opened with; conflict → "Load latest version" → saves with the new version; the shared schema blocks invalid dates before any request                                                                                                                                    |
+
+The activity-feed pagination test walks every page and checks the result equals the
+database's own `(created_at DESC, id DESC)` order, with no gaps or repeats.
+
+Totals after M3: **48 unit/component tests (18 shared, 21 API, 9 web), 61 integration tests.**
 
 ## Mocking policy
 

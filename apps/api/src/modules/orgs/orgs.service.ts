@@ -1,5 +1,6 @@
 import {
   can,
+  type ActivityEventType,
   type CreateWorkspaceRequest,
   type Member,
   type Role,
@@ -38,6 +39,33 @@ async function lockOrganization(tx: Tx, organizationId: string): Promise<void> {
 
 async function countOwners(tx: Tx, organizationId: string): Promise<number> {
   return tx.membership.count({ where: { organizationId, role: 'OWNER' } });
+}
+
+/** A removed member's tasks become unassigned, each with a history entry saying why. */
+async function unassignTasks(tx: Tx, ctx: WorkspaceContext, userId: string): Promise<void> {
+  const where = { organizationId: ctx.organizationId, assigneeId: userId };
+  const tasks = await tx.task.findMany({
+    where,
+    select: { id: true, projectId: true, title: true },
+  });
+  if (tasks.length === 0) return;
+  // Bumping the version makes any editor still holding the old version reload first.
+  await tx.task.updateMany({ where, data: { assigneeId: null, version: { increment: 1 } } });
+  await tx.activityEvent.createMany({
+    data: tasks.map((t) => ({
+      organizationId: ctx.organizationId,
+      projectId: t.projectId,
+      actorId: ctx.userId,
+      eventType: 'task.unassigned' satisfies ActivityEventType,
+      entityType: 'task',
+      entityId: t.id,
+      metadata: {
+        title: t.title,
+        reason: 'member_removed',
+        changes: { assigneeId: [userId, null] },
+      },
+    })),
+  });
 }
 
 export function createOrgsService(db: Db) {
@@ -167,8 +195,12 @@ export function createOrgsService(db: Db) {
         if (target.role === 'OWNER' && (await countOwners(tx, ctx.organizationId)) <= 1) {
           throw lastOwner();
         }
-        // M3: unassign the member's tasks here, in the same transaction.
+        // Order matters. Deleting the membership first takes an exclusive lock on that row,
+        // so it waits for any transaction currently assigning a task to this person (those
+        // hold a SHARE lock on it, see tasks.service.ts). Once it proceeds, the unassign
+        // below sees their committed assignment, and any later attempt finds no membership.
         await tx.membership.delete({ where: { id: target.id } });
+        await unassignTasks(tx, ctx, targetUserId);
       });
     },
   };

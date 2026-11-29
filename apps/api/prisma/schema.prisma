@@ -1,8 +1,9 @@
 // Orbit database schema. Design rationale: docs/database.md
 // Tables and columns are snake_case in PostgreSQL (@@map / @map); camelCase in TypeScript.
 //
-// M1 contains the identity tables needed by authentication and workspaces (M2).
-// Later milestones add projects, tasks, dependencies, etc. through new migrations.
+// Identity (M1–M2): users, sessions, organizations, memberships.
+// Work (M3): projects, tasks, activity_events. Later milestones add more through new migrations.
+// CHECK constraints live in raw SQL migrations (Prisma's schema language can't express them).
 
 generator client {
   provider = "prisma-client-js"
@@ -30,8 +31,12 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  sessions    Session[]
-  memberships Membership[]
+  sessions         Session[]
+  memberships      Membership[]
+  projectsCreated  Project[]       @relation("ProjectCreator")
+  tasksCreated     Task[]          @relation("TaskCreator")
+  tasksAssigned    Task[]          @relation("TaskAssignee")
+  activityAuthored ActivityEvent[]
 
   @@map("users")
 }
@@ -59,6 +64,8 @@ model Organization {
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   memberships Membership[]
+  projects    Project[]
+  activity    ActivityEvent[]
 
   @@map("organizations")
 }
@@ -77,4 +84,117 @@ model Membership {
   @@unique([organizationId, userId])
   @@index([userId])
   @@map("memberships")
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+
+  @@map("project_status")
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  DONE
+
+  @@map("task_status")
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+
+  @@map("task_priority")
+}
+
+model Project {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  name           String
+  description    String?
+  status         ProjectStatus @default(PLANNING)
+  startDate      DateTime?     @map("start_date") @db.Date
+  targetDate     DateTime?     @map("target_date") @db.Date
+  /// Optimistic concurrency: every update must name the version it read (docs/database.md §4).
+  version        Int           @default(1)
+  createdById    String        @map("created_by_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User            @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  tasks        Task[]
+  activity     ActivityEvent[]
+
+  /// Exists only so tasks can reference (id, organization_id) together (ADR-0006).
+  @@unique([id, organizationId])
+  @@index([organizationId, status])
+  @@map("projects")
+}
+
+model Task {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  projectId      String       @map("project_id") @db.Uuid
+  title          String
+  description    String?
+  status         TaskStatus   @default(TODO)
+  priority       TaskPriority @default(MEDIUM)
+  /// Milestones mark a point in time and always have a zero estimate.
+  isMilestone    Boolean      @default(false) @map("is_milestone")
+  assigneeId     String?      @map("assignee_id") @db.Uuid
+  startDate      DateTime?    @map("start_date") @db.Date
+  dueDate        DateTime?    @map("due_date") @db.Date
+  estimatedDays  Int?         @map("estimated_days")
+  /// Set by the server when status becomes DONE; cleared when it leaves DONE.
+  completedAt    DateTime?    @map("completed_at") @db.Timestamptz(3)
+  blockedReason  String?      @map("blocked_reason")
+  version        Int          @default(1)
+  createdById    String       @map("created_by_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// Composite FK: a task's organization_id must equal its project's organization_id,
+  /// so the database itself refuses a task that points across tenants (ADR-0006).
+  project   Project @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  assignee  User?   @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy User    @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  /// Lets dependency edges (M4) require both tasks to be in the same project.
+  @@unique([id, projectId])
+  @@index([projectId, status])
+  @@index([organizationId, assigneeId])
+  @@index([projectId, dueDate])
+  @@map("tasks")
+}
+
+/// Append-only history. The application never updates or deletes these rows.
+model ActivityEvent {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  /// SET NULL on project deletion so the history row itself survives.
+  projectId      String?  @map("project_id") @db.Uuid
+  /// null = done by the system, or the user no longer exists.
+  actorId        String?  @map("actor_id") @db.Uuid
+  eventType      String   @map("event_type")
+  entityType     String   @map("entity_type")
+  /// Deliberately not a foreign key: the entity may be deleted later; its history stays.
+  entityId       String   @map("entity_id") @db.Uuid
+  metadata       Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  actor        User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("activity_events")
 }

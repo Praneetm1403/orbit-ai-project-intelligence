@@ -4,6 +4,8 @@ import {
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from 'react';
 
 /**
@@ -114,3 +116,96 @@ export function RoleBadge({ role }: { role: string }) {
     </span>
   );
 }
+
+const controlClass = (error?: string) =>
+  `mt-1.5 block w-full rounded-md border bg-surface px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent/40 ${error ? 'border-danger' : 'border-border focus:border-accent'}`;
+
+function FieldShell({
+  id,
+  label,
+  error,
+  children,
+  className = '',
+}: {
+  id: string;
+  label: string;
+  error?: string | undefined;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} className="mt-1.5 text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function SelectField({
+  label,
+  error,
+  className,
+  children,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; error?: string | undefined }) {
+  const id = useId();
+  return (
+    <FieldShell id={id} label={label} error={error} className={className}>
+      <select
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={controlClass(error)}
+        {...props}
+      >
+        {children}
+      </select>
+    </FieldShell>
+  );
+}
+
+export function TextAreaField({
+  label,
+  error,
+  className,
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string | undefined }) {
+  const id = useId();
+  return (
+    <FieldShell id={id} label={label} error={error} className={className}>
+      <textarea
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={controlClass(error)}
+        rows={4}
+        {...props}
+      />
+    </FieldShell>
+  );
+}
+
+/** Small colored label, e.g. a status or priority. */
+export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
+  return (
+    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>
+      {children}
+    </span>
+  );
+}
+
+export type Tone = 'neutral' | 'accent' | 'ok' | 'warn' | 'danger';
+const tones: Record<Tone, string> = {
+  neutral: 'bg-canvas text-muted',
+  accent: 'bg-accent/15 text-accent',
+  ok: 'bg-ok/15 text-ok',
+  warn: 'bg-warn/15 text-warn',
+  danger: 'bg-danger/15 text-danger',
+};

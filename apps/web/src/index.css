@@ -16,6 +16,7 @@
   --color-accent: #4f46e5;
   --color-accent-ink: #ffffff;
   --color-ok: #15803d;
+  --color-warn: #b45309;
   --color-danger: #b91c1c;
 }
 
@@ -29,6 +30,7 @@
     --color-accent: #818cf8;
     --color-accent-ink: #0b0b0d;
     --color-ok: #4ade80;
+    --color-warn: #fbbf24;
     --color-danger: #f87171;
   }
 }

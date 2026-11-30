@@ -53,3 +53,20 @@ nothing extra to download.
 Task nodes are surfaces with a status-colored border (in-progress and blocked ones glow). The
 canvas re-fits whenever it's resized. The mouse wheel scrolls the page rather than zooming the
 graph; zoom with pinch or the +/- buttons.
+
+## Landing page (`apps/web/src/features/landing`)
+
+Signed-out visitors at `/` see the landing page; signed-in users go straight to their workspace.
+It's also at `/welcome` for everyone (the sign-in pages' logo links there).
+
+1. **Hero:** the promise ("Know what will slip before it does"), sign-up and "how it works"
+   buttons, and `HeroDemo`: a small graph in which _Auth API_ slips and the delay ripples along
+   the critical path to the launch, ending in a risk card that shows why. It loops every ~11 s
+   and shows the final frame without motion under `prefers-reduced-motion`.
+2. **Horizon:** a glowing curve, like a planet's edge, marking the start of the story.
+3. **Principles, Features, How it works, AI you can check, final call to action, footer.**
+   Sections fade up as they scroll into view (`Reveal`, an `IntersectionObserver`).
+
+The copy describes the finished MVP from `docs/prd.md`, including the risk engine (M5), the AI
+planner and explanations (M6) and proposals (M7). Every claim must be true by the time the site
+is deployed (M8).

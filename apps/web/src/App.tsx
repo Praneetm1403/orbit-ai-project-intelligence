@@ -1,20 +1,32 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, Route, Routes } from 'react-router';
 import { OrbitSystem } from './components/Logo';
 import { Spinner } from './components/ui';
 import { HomeRedirect, RedirectIfAuthed, RequireAuth } from './features/auth/guards';
 import { LoginPage } from './features/auth/LoginPage';
+import { RegisterPage } from './features/auth/RegisterPage';
+import { LandingPage } from './features/landing/LandingPage';
 import { ProjectsPage } from './features/projects/ProjectsPage';
+import { SystemStatus } from './features/system/SystemStatus';
+import { WorkspaceLayout } from './features/workspaces/WorkspaceLayout';
 
-/** Loaded when a project is first opened, keeping the first download small. */
+/*
+ * Pages loaded on first visit rather than up front, keeping the first download (which every
+ * visitor to the landing page pays for) under the bundle-size budget.
+ */
 const ProjectPage = lazy(() =>
   import('./features/projects/ProjectPage').then((m) => ({ default: m.ProjectPage })),
 );
-import { RegisterPage } from './features/auth/RegisterPage';
-import { SystemStatus } from './features/system/SystemStatus';
-import { MembersPage } from './features/workspaces/MembersPage';
-import { OnboardingPage } from './features/workspaces/OnboardingPage';
-import { WorkspaceLayout } from './features/workspaces/WorkspaceLayout';
+const MembersPage = lazy(() =>
+  import('./features/workspaces/MembersPage').then((m) => ({ default: m.MembersPage })),
+);
+const OnboardingPage = lazy(() =>
+  import('./features/workspaces/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
+);
+
+function Loading({ label, children }: { label: string; children: ReactNode }) {
+  return <Suspense fallback={<Spinner label={label} />}>{children}</Suspense>;
+}
 
 function NotFoundPage() {
   return (
@@ -40,7 +52,8 @@ function StatusPage() {
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomeRedirect />} />
+      <Route path="/" element={<HomeRedirect signedOut={<LandingPage />} />} />
+      <Route path="/welcome" element={<LandingPage />} />
       <Route
         path="/login"
         element={
@@ -61,7 +74,9 @@ export function App() {
         path="/onboarding"
         element={
           <RequireAuth>
-            <OnboardingPage />
+            <Loading label="Loading">
+              <OnboardingPage />
+            </Loading>
           </RequireAuth>
         }
       />
@@ -77,12 +92,19 @@ export function App() {
         <Route
           path="projects/:projectId"
           element={
-            <Suspense fallback={<Spinner label="Loading project" />}>
+            <Loading label="Loading project">
               <ProjectPage />
-            </Suspense>
+            </Loading>
           }
         />
-        <Route path="members" element={<MembersPage />} />
+        <Route
+          path="members"
+          element={
+            <Loading label="Loading members">
+              <MembersPage />
+            </Loading>
+          }
+        />
       </Route>
       <Route path="/status" element={<StatusPage />} />
       <Route path="*" element={<NotFoundPage />} />

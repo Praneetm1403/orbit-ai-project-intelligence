@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { dependencyResponseSchema, type Task } from '@orbit/shared';
-import { Alert, Badge, Button } from '../../components/ui';
+import { Alert, Badge, Button, inputClass } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
 import { taskStatusLabel, taskStatusTone } from './labels';
 import { projectKeys, projectPath, useGraph } from './queries';
@@ -70,7 +70,10 @@ export function DependenciesPanel({
   );
 
   return (
-    <section aria-labelledby="deps-title" className="rounded-lg border border-border p-4">
+    <section
+      aria-labelledby="deps-title"
+      className="rounded-xl border border-border bg-surface-2/40 p-4"
+    >
       <h3 id="deps-title" className="text-sm font-semibold">
         Dependencies
       </h3>
@@ -99,7 +102,7 @@ export function DependenciesPanel({
                 id="add-dep"
                 value={adding}
                 onChange={(e) => setAdding(e.target.value)}
-                className="min-w-0 flex-1 rounded-md border border-border bg-surface px-2 py-1.5 text-sm"
+                className={`min-w-0 flex-1 ${inputClass}`}
               >
                 <option value="">Add a task it waits on…</option>
                 {candidates.map((t) => (

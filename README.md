@@ -110,6 +110,7 @@ Open http://localhost:5173. The status card should show the API and database as 
 | [docs/architecture.md](docs/architecture.md) | Components, request flow, failure paths              |
 | [docs/database.md](docs/database.md)         | Schema, relationships, constraints, indexes          |
 | [docs/api.md](docs/api.md)                   | Endpoints, error codes, permissions                  |
+| [docs/design.md](docs/design.md)             | Visual design: theme, tokens, components             |
 | [docs/security.md](docs/security.md)         | Auth, tenant isolation, known limitations            |
 | [docs/testing.md](docs/testing.md)           | Test layers and commands                             |
 | [docs/plan.md](docs/plan.md)                 | Milestones and risk register                         |

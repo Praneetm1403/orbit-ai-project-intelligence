@@ -1,19 +1,40 @@
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, Route, Routes } from 'react-router';
+import { OrbitSystem } from './components/Logo';
+import { Spinner } from './components/ui';
 import { HomeRedirect, RedirectIfAuthed, RequireAuth } from './features/auth/guards';
 import { LoginPage } from './features/auth/LoginPage';
-import { ProjectPage } from './features/projects/ProjectPage';
-import { ProjectsPage } from './features/projects/ProjectsPage';
 import { RegisterPage } from './features/auth/RegisterPage';
+import { LandingPage } from './features/landing/LandingPage';
+import { ProjectsPage } from './features/projects/ProjectsPage';
 import { SystemStatus } from './features/system/SystemStatus';
-import { MembersPage } from './features/workspaces/MembersPage';
-import { OnboardingPage } from './features/workspaces/OnboardingPage';
 import { WorkspaceLayout } from './features/workspaces/WorkspaceLayout';
+
+/*
+ * Pages loaded on first visit rather than up front, keeping the first download (which every
+ * visitor to the landing page pays for) under the bundle-size budget.
+ */
+const ProjectPage = lazy(() =>
+  import('./features/projects/ProjectPage').then((m) => ({ default: m.ProjectPage })),
+);
+const MembersPage = lazy(() =>
+  import('./features/workspaces/MembersPage').then((m) => ({ default: m.MembersPage })),
+);
+const OnboardingPage = lazy(() =>
+  import('./features/workspaces/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
+);
+
+function Loading({ label, children }: { label: string; children: ReactNode }) {
+  return <Suspense fallback={<Spinner label={label} />}>{children}</Suspense>;
+}
 
 function NotFoundPage() {
   return (
-    <main className="mx-auto max-w-xl px-4 py-16">
-      <h1 className="text-2xl font-semibold">Page not found</h1>
-      <Link to="/" className="mt-4 inline-block text-accent underline">
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-4 text-center">
+      <OrbitSystem className="w-56 opacity-80" />
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight">Lost in space</h1>
+      <p className="mt-2 text-muted">This page drifted out of orbit, or never existed.</p>
+      <Link to="/" className="mt-6 font-medium text-accent hover:underline">
         Back to home
       </Link>
     </main>
@@ -31,7 +52,8 @@ function StatusPage() {
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomeRedirect />} />
+      <Route path="/" element={<HomeRedirect signedOut={<LandingPage />} />} />
+      <Route path="/welcome" element={<LandingPage />} />
       <Route
         path="/login"
         element={
@@ -52,7 +74,9 @@ export function App() {
         path="/onboarding"
         element={
           <RequireAuth>
-            <OnboardingPage />
+            <Loading label="Loading">
+              <OnboardingPage />
+            </Loading>
           </RequireAuth>
         }
       />
@@ -65,8 +89,22 @@ export function App() {
         }
       >
         <Route index element={<ProjectsPage />} />
-        <Route path="projects/:projectId" element={<ProjectPage />} />
-        <Route path="members" element={<MembersPage />} />
+        <Route
+          path="projects/:projectId"
+          element={
+            <Loading label="Loading project">
+              <ProjectPage />
+            </Loading>
+          }
+        />
+        <Route
+          path="members"
+          element={
+            <Loading label="Loading members">
+              <MembersPage />
+            </Loading>
+          }
+        />
       </Route>
       <Route path="/status" element={<StatusPage />} />
       <Route path="*" element={<NotFoundPage />} />

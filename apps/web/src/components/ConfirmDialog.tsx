@@ -39,7 +39,7 @@ export function ConfirmDialog({
         onCancel();
       }}
       aria-labelledby="confirm-title"
-      className="m-auto w-full max-w-md rounded-xl border border-border bg-surface p-6 text-ink shadow-xl backdrop:bg-black/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-md animate-pop rounded-2xl border border-border bg-surface p-6 text-ink shadow-2xl shadow-black/30"
     >
       <h2 id="confirm-title" className="text-lg font-semibold">
         {title}

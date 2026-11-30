@@ -47,8 +47,11 @@ export function RedirectIfAuthed({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** "/" → the first workspace, or onboarding if the user has none yet. */
-export function HomeRedirect() {
+/**
+ * "/": signed-out visitors see `signedOut` (the landing page); signed-in users go to their
+ * first workspace, or onboarding if they have none yet.
+ */
+export function HomeRedirect({ signedOut }: { signedOut: ReactNode }) {
   const me = useMe();
   if (me.isPending) {
     return (
@@ -57,7 +60,7 @@ export function HomeRedirect() {
       </FullPage>
     );
   }
-  if (!me.data) return <Navigate to="/login" replace />;
+  if (!me.data) return <>{signedOut}</>;
   const first = me.data.workspaces[0];
   return <Navigate to={first ? `/w/${first.slug}` : '/onboarding'} replace />;
 }

@@ -1,5 +1,5 @@
 import type { ActivityEvent } from '@orbit/shared';
-import { Alert, Button, Spinner } from '../../components/ui';
+import { Alert, Avatar, Button, EmptyState, Spinner } from '../../components/ui';
 import { errorMessage } from '../../lib/api';
 import { useMembers } from '../workspaces/useWorkspace';
 import { formatDate, priorityLabel, projectStatusLabel, taskStatusLabel } from './labels';
@@ -89,25 +89,39 @@ export function ActivityFeed({ slug, projectId }: { slug: string; projectId: str
   if (activity.isPending) return <Spinner label="Loading activity" />;
   if (activity.isError) return <Alert>{errorMessage(activity.error)}</Alert>;
   const events = activity.data.pages.flatMap((p) => p.events);
-  if (events.length === 0) return <p className="text-sm text-muted">No activity yet.</p>;
+  if (events.length === 0)
+    return (
+      <EmptyState title="No activity yet">Changes to this project will appear here.</EmptyState>
+    );
 
   return (
     <div>
-      <ol className="divide-y divide-border rounded-xl border border-border bg-surface">
-        {events.map((e) => (
-          <li key={e.id} className="px-4 py-3 text-sm">
-            <span className="font-medium">{e.actor?.name ?? 'Orbit'}</span>{' '}
-            <span>{describe(e, names)}</span>
-            <time dateTime={e.createdAt} className="mt-0.5 block text-xs text-muted">
-              {new Date(e.createdAt).toLocaleString()}
-            </time>
+      <ol className="glass animate-rise rounded-2xl px-4 py-2 sm:px-6">
+        {events.map((e, i) => (
+          <li key={e.id} className="relative flex gap-3.5 py-3.5 text-sm">
+            {i < events.length - 1 ? (
+              <span
+                aria-hidden
+                className="absolute top-12 bottom-0 left-4 w-px bg-linear-to-b from-border to-transparent"
+              />
+            ) : null}
+            <Avatar name={e.actor?.name ?? 'Orbit'} className="size-8 text-[11px]" />
+            <div className="min-w-0 pt-1">
+              <p>
+                <span className="font-medium">{e.actor?.name ?? 'Orbit'}</span>{' '}
+                <span className="text-ink/85">{describe(e, names)}</span>
+              </p>
+              <time dateTime={e.createdAt} className="mt-0.5 block text-xs text-muted">
+                {new Date(e.createdAt).toLocaleString()}
+              </time>
+            </div>
           </li>
         ))}
       </ol>
       {activity.hasNextPage ? (
         <Button
           variant="secondary"
-          className="mt-3"
+          className="mt-4"
           onClick={() => void activity.fetchNextPage()}
           disabled={activity.isFetchingNextPage}
         >

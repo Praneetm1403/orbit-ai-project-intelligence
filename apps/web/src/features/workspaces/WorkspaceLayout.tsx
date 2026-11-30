@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { RoleBadge, Spinner, Button } from '../../components/ui';
+import { Logo } from '../../components/Logo';
+import { Avatar, Button, RoleBadge, Spinner } from '../../components/ui';
 import { ApiError, errorMessage } from '../../lib/api';
 import { useLogout, useMe } from '../auth/session';
 import { useWorkspace, useWorkspaceSlug } from './useWorkspace';
@@ -24,7 +25,7 @@ function NavItem({
       to={to}
       end={Boolean(activeAlso)}
       className={({ isActive }) =>
-        `rounded-md px-3 py-1.5 text-sm font-medium ${isActive || alsoActive ? 'bg-canvas text-ink' : 'text-muted hover:text-ink'}`
+        `relative rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200 ${isActive || alsoActive ? 'bg-accent/12 text-ink' : 'text-muted hover:bg-surface-2 hover:text-ink'}`
       }
     >
       {children}
@@ -46,7 +47,7 @@ function WorkspaceSwitcher() {
           const next = e.target.value;
           void navigate(next === '__new' ? '/onboarding' : `/w/${next}`);
         }}
-        className="rounded-md border border-border bg-surface px-2 py-1.5 text-sm font-medium focus:outline-2 focus:outline-accent"
+        className="max-w-[8.5rem] truncate rounded-lg sm:max-w-[11rem] border border-border bg-surface-2/70 px-2.5 py-1.5 text-sm font-medium transition-colors hover:border-accent/50 focus:outline-2 focus:outline-accent"
       >
         {workspaces.some((w) => w.slug === slug) ? null : (
           <option value={slug} disabled>
@@ -72,21 +73,38 @@ export function WorkspaceLayout() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <Link to="/" className="text-sm font-semibold tracking-wide text-accent">
-            Orbit
+      <header className="glass top-0 z-20 border-x-0 border-t-0 sm:sticky">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:gap-x-4 sm:px-6">
+          <Link
+            to="/"
+            aria-label="Orbit home"
+            className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <Logo />
           </Link>
+          <span aria-hidden className="hidden h-5 w-px bg-border sm:block" />
           <WorkspaceSwitcher />
-          <nav aria-label="Workspace" className="flex gap-1">
+          <nav
+            aria-label="Workspace"
+            className="order-last flex w-full gap-1 sm:order-none sm:w-auto"
+          >
             <NavItem to={`/w/${slug}`} activeAlso="/projects/">
               Projects
             </NavItem>
             <NavItem to={`/w/${slug}/members`}>Members</NavItem>
           </nav>
           <div className="ml-auto flex items-center gap-3">
-            {workspace.data ? <RoleBadge role={workspace.data.role} /> : null}
-            <span className="hidden text-sm text-muted sm:inline">{me.data?.user.name}</span>
+            {workspace.data ? (
+              <span className="hidden sm:inline-flex">
+                <RoleBadge role={workspace.data.role} />
+              </span>
+            ) : null}
+            {me.data ? (
+              <span className="hidden items-center gap-2 sm:inline-flex">
+                <Avatar name={me.data.user.name} />
+                <span className="text-sm text-muted">{me.data.user.name}</span>
+              </span>
+            ) : null}
             <Button variant="ghost" onClick={() => logout.mutate()} disabled={logout.isPending}>
               Sign out
             </Button>
@@ -94,7 +112,7 @@ export function WorkspaceLayout() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         {workspace.isPending ? (
           <Spinner label="Loading workspace" />
         ) : workspace.isError ? (

@@ -1,7 +1,14 @@
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { can, taskResponseSchema, TASK_STATUSES, type Task } from '@orbit/shared';
+import {
+  can,
+  taskResponseSchema,
+  TASK_STATUSES,
+  type RisksResponse,
+  type ScheduledTask,
+  type Task,
+} from '@orbit/shared';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
   Alert,
@@ -19,6 +26,7 @@ import { ApiError, api, errorMessage } from '../../lib/api';
 import { useWorkspace, useWorkspaceSlug } from '../workspaces/useWorkspace';
 import { ActivityFeed } from './ActivityFeed';
 import {
+  describeSlack,
   formatDate,
   priorityLabel,
   priorityTone,
@@ -28,19 +36,50 @@ import {
   taskStatusTone,
 } from './labels';
 import { ProjectFormModal } from './ProjectFormModal';
-import { projectKeys, projectPath, useProject, useTasks } from './queries';
+import { projectKeys, projectPath, useProject, useRisks, useTasks } from './queries';
+import { RisksPanel } from './RisksPanel';
 import { TaskEditor } from './TaskEditor';
 
 /** Loaded only when the Graph tab is opened: React Flow is most of the bundle's weight. */
 const GraphView = lazy(() => import('./GraphView').then((m) => ({ default: m.GraphView })));
 
-type View = 'board' | 'table' | 'graph' | 'activity';
+type View = 'board' | 'table' | 'graph' | 'risks' | 'activity';
 const VIEWS: { id: View; label: string }[] = [
   { id: 'board', label: 'Board' },
   { id: 'table', label: 'Table' },
   { id: 'graph', label: 'Graph' },
+  { id: 'risks', label: 'Risks' },
   { id: 'activity', label: 'Activity' },
 ];
+
+/** Header item: the forecast finish and how many serious risks there are. */
+function ForecastSummary({ risks, onShow }: { risks: RisksResponse; onShow: () => void }) {
+  const s = risks.summary;
+  const serious = (s.counts.CRITICAL ?? 0) + (s.counts.HIGH ?? 0);
+  const slack = s.targetSlackDays;
+  const tone =
+    slack === null ? '' : slack < 0 ? 'text-danger' : slack <= 2 ? 'text-warn' : 'text-ok';
+  return (
+    <div>
+      <dt className="text-xs text-muted">Forecast finish</dt>
+      <dd className="flex flex-wrap items-center gap-x-2 font-medium">
+        <span className={tone}>
+          {s.projectedFinish ? formatDate(s.projectedFinish) : 'Unknown'}
+        </span>
+        {slack !== null ? (
+          <span className={`text-xs ${tone}`}>({describeSlack(slack)})</span>
+        ) : null}
+        <button
+          type="button"
+          onClick={onShow}
+          className="text-xs font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          {serious > 0 ? `${serious} serious risk${serious === 1 ? '' : 's'}` : 'View risks'}
+        </button>
+      </dd>
+    </div>
+  );
+}
 
 function QuickAddTask({ slug, projectId }: { slug: string; projectId: string }) {
   const queryClient = useQueryClient();
@@ -143,7 +182,15 @@ function Board({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) 
   );
 }
 
-function Table({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) {
+function Table({
+  tasks,
+  onOpen,
+  forecast,
+}: {
+  tasks: Task[];
+  onOpen: (t: Task) => void;
+  forecast: Map<string, ScheduledTask>;
+}) {
   return (
     <div className="glass animate-rise overflow-x-auto rounded-2xl">
       <table className="w-full min-w-[640px] text-left text-sm">
@@ -155,6 +202,7 @@ function Table({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) 
             <th className="px-4 py-2 font-medium">Assignee</th>
             <th className="px-4 py-2 font-medium">Due</th>
             <th className="px-4 py-2 text-right font-medium">Estimate</th>
+            <th className="px-4 py-2 font-medium">Forecast finish</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -185,11 +233,38 @@ function Table({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) 
                   `${t.estimatedDays}d`
                 )}
               </td>
+              <td className="px-4 py-2">
+                <ForecastCell task={t} forecast={forecast.get(t.id)} />
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** The engine's projected finish, coloured by how much time is left before the due date. */
+function ForecastCell({ task, forecast }: { task: Task; forecast: ScheduledTask | undefined }) {
+  if (task.status === 'DONE') return <span className="text-muted">Done</span>;
+  if (!forecast?.projectedFinish) return <span className="text-muted">Unknown</span>;
+  const slack = forecast.slackDays;
+  const tone =
+    slack === null ? '' : slack < 0 ? 'text-danger' : slack <= 2 ? 'text-warn' : 'text-ok';
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      {formatDate(forecast.projectedFinish)}
+      {slack !== null ? (
+        <span className={`text-xs ${tone}`}>
+          {slack < 0 ? `${-slack}d late` : `${slack}d spare`}
+        </span>
+      ) : null}
+      {forecast.onCriticalPath ? (
+        <span title="On the critical path" className="text-xs text-accent">
+          ● critical
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -206,6 +281,7 @@ export function ProjectPage() {
   const { data: workspace } = useWorkspace();
   const project = useProject(slug, projectId);
   const tasks = useTasks(slug, projectId);
+  const risks = useRisks(slug, projectId);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -295,6 +371,12 @@ export function ProjectPage() {
             <dt className="text-xs text-muted">Target</dt>
             <dd className="font-medium">{formatDate(p.targetDate)}</dd>
           </div>
+          {risks.data ? (
+            <ForecastSummary
+              risks={risks.data}
+              onShow={() => setParams({ view: 'risks' }, { replace: true })}
+            />
+          ) : null}
         </dl>
       </div>
 
@@ -305,10 +387,19 @@ export function ProjectPage() {
         onChange={(id) => setParams(id === 'board' ? {} : { view: id }, { replace: true })}
       />
 
-      {canWrite && view !== 'activity' ? <QuickAddTask slug={slug} projectId={projectId} /> : null}
+      {canWrite && (view === 'board' || view === 'table' || view === 'graph') ? (
+        <QuickAddTask slug={slug} projectId={projectId} />
+      ) : null}
 
       {view === 'activity' ? (
         <ActivityFeed slug={slug} projectId={projectId} />
+      ) : view === 'risks' ? (
+        <RisksPanel
+          slug={slug}
+          projectId={projectId}
+          tasks={tasks.data ?? []}
+          onOpenTask={setOpenTaskId}
+        />
       ) : view === 'graph' ? (
         <Suspense fallback={<Spinner label="Loading graph" />}>
           <GraphView
@@ -331,7 +422,11 @@ export function ProjectPage() {
       ) : view === 'board' ? (
         <Board tasks={tasks.data} onOpen={(t) => setOpenTaskId(t.id)} />
       ) : (
-        <Table tasks={tasks.data} onOpen={(t) => setOpenTaskId(t.id)} />
+        <Table
+          tasks={tasks.data}
+          onOpen={(t) => setOpenTaskId(t.id)}
+          forecast={new Map((risks.data?.schedule ?? []).map((f) => [f.taskId, f]))}
+        />
       )}
 
       {openTask ? (

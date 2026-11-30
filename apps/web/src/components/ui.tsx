@@ -383,7 +383,7 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="glass inline-flex max-w-full gap-1 overflow-x-auto rounded-xl p-1"
+      className="glass inline-flex max-w-full gap-1 overflow-x-auto rounded-xl p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {items.map((item) => (
         <button

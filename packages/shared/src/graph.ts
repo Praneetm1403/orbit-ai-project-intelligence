@@ -59,10 +59,46 @@ export function successorsOf(edges: readonly Edge[]): Map<string, string[]> {
  * at most once.
  */
 export function findPath(edges: readonly Edge[], from: string, to: string): string[] | null {
-  void edges;
-  void from;
-  void to;
-  throw new Error('findPath is not implemented yet. See the instructions above it.');
+  if (from === to) {
+    return [from];
+  }
+
+  const adjacencyList = successorsOf(edges);
+  const queue: string[] = [from];
+  const parent = new Map<string, string | null>([[from, null]]);
+
+  let head = 0;
+
+  while (head < queue.length) {
+    const current = queue[head++];
+    // Never true (the loop condition keeps head in range); it tells TypeScript `current` is a string.
+    if (current === undefined) break;
+
+    const neighbours = adjacencyList.get(current) ?? [];
+
+    for (const neighbour of neighbours) {
+      if (parent.has(neighbour)) {
+        continue;
+      }
+
+      parent.set(neighbour, current);
+      queue.push(neighbour);
+
+      if (neighbour === to) {
+        const path: string[] = [];
+        let step: string | null = to;
+
+        while (step !== null) {
+          path.push(step);
+          step = parent.get(step) ?? null;
+        }
+
+        return path.reverse();
+      }
+    }
+  }
+
+  return null;
 }
 
 export type TopologicalResult =
@@ -95,9 +131,64 @@ export function topologicalSort(
   nodeIds: readonly string[],
   edges: readonly Edge[],
 ): TopologicalResult {
-  void nodeIds;
-  void edges;
-  throw new Error('topologicalSort is not implemented yet. See the instructions above it.');
+  // In-degree = number of arrows pointing into each node. Every node starts at 0.
+  const inDegree = new Map<string, number>();
+  for (const id of nodeIds) {
+    inDegree.set(id, 0);
+  }
+
+  for (const { predecessorId, successorId } of edges) {
+    // Ignore edges that mention unknown nodes (and skip them again below, so counts balance).
+    if (!inDegree.has(predecessorId) || !inDegree.has(successorId)) {
+      continue;
+    }
+    inDegree.set(successorId, (inDegree.get(successorId) ?? 0) + 1);
+  }
+
+  const adjacencyList = successorsOf(edges);
+
+  // Seed with the nodes that wait on nothing, in nodeIds order (determinism).
+  const queue: string[] = [];
+
+  for (const id of nodeIds) {
+    if (inDegree.get(id) === 0) {
+      queue.push(id);
+    }
+  }
+
+  const order: string[] = [];
+  let head = 0;
+
+  while (head < queue.length) {
+    const current = queue[head++];
+    if (current === undefined) break; // Narrowing only; see findPath.
+    order.push(current);
+
+    const successors = adjacencyList.get(current) ?? [];
+
+    for (const successor of successors) {
+      const degree = inDegree.get(successor);
+      if (degree === undefined) {
+        continue; // Unknown node.
+      }
+
+      const newDegree = degree - 1;
+      inDegree.set(successor, newDegree);
+
+      if (newDegree === 0) {
+        queue.push(successor);
+      }
+    }
+  }
+
+  if (order.length === nodeIds.length) {
+    return { ok: true, order };
+  }
+
+  // Any node that reached 0 was placed, so the ones still above 0 are exactly the stuck ones.
+  const stuck = nodeIds.filter((id) => (inDegree.get(id) ?? 0) > 0);
+
+  return { ok: false, stuck };
 }
 
 /**

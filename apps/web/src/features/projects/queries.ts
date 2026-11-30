@@ -4,6 +4,7 @@ import {
   graphResponseSchema,
   projectResponseSchema,
   projectsResponseSchema,
+  risksResponseSchema,
   tasksResponseSchema,
 } from '@orbit/shared';
 import { api } from '../../lib/api';
@@ -61,5 +62,25 @@ export function useGraph(slug: string, id: string) {
   return useQuery({
     queryKey: [...projectKeys.one(slug, id), 'graph'] as const,
     queryFn: () => api.get(`${projectPath(slug, id)}/graph`, graphResponseSchema),
+  });
+}
+
+/** Today's date where the user is (not UTC), as YYYY-MM-DD. */
+export function localToday(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * The risk engine's analysis, computed by the server on every request (never stored). The
+ * key sits under the project's, so any task or link change refreshes it.
+ */
+export function useRisks(slug: string, id: string) {
+  const today = localToday();
+  return useQuery({
+    queryKey: [...projectKeys.one(slug, id), 'risks', today] as const,
+    queryFn: () => api.get(`${projectPath(slug, id)}/risks?today=${today}`, risksResponseSchema),
   });
 }

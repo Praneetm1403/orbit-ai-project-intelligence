@@ -5,6 +5,7 @@ import {
   createDependencyRequestSchema,
   createProjectRequestSchema,
   createTaskRequestSchema,
+  risksQuerySchema,
   updateProjectRequestSchema,
   updateTaskRequestSchema,
 } from '@orbit/shared';
@@ -13,6 +14,7 @@ import { getWorkspace } from '../../lib/context';
 import { requirePermission } from '../../middleware/workspace';
 import { listProjectActivity } from '../activity/activity';
 import type { DependenciesService } from '../dependencies/dependencies.service';
+import type { RisksService } from '../risks/risks.service';
 import type { TasksService } from '../tasks/tasks.service';
 import { requireProject, type ProjectsService } from './projects.service';
 
@@ -31,6 +33,7 @@ export function projectsRouter(
   projects: ProjectsService,
   tasks: TasksService,
   dependencies: DependenciesService,
+  risks: RisksService,
   db: Db,
 ): Router {
   const router = Router({ mergeParams: true });
@@ -101,6 +104,12 @@ export function projectsRouter(
   router.get('/:projectId/graph', read, async (req, res) => {
     const { projectId } = projectParams.parse(req.params);
     res.json(await dependencies.graph(getWorkspace(req), projectId));
+  });
+
+  router.get('/:projectId/risks', read, async (req, res) => {
+    const { projectId } = projectParams.parse(req.params);
+    const { today } = risksQuerySchema.parse(req.query);
+    res.json(await risks.analyze(getWorkspace(req), projectId, today));
   });
 
   router.get('/:projectId/dependencies', read, async (req, res) => {

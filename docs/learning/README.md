@@ -12,10 +12,11 @@ How to use them:
 3. Do at least one exercise. Breaking a test on purpose and watching it fail teaches more than
    reading why it passes.
 
-| Note        | Milestone                                                         |
-| ----------- | ----------------------------------------------------------------- |
-| [M2](m2.md) | Authentication, workspaces, roles, tenant isolation               |
-| [M3](m3.md) | Projects and tasks: optimistic concurrency, activity log, locking |
-| [M4](m4.md) | Dependency graph: **your assignment**, BFS and Kahn's algorithm   |
+| Note        | Milestone                                                            |
+| ----------- | -------------------------------------------------------------------- |
+| [M2](m2.md) | Authentication, workspaces, roles, tenant isolation                  |
+| [M3](m3.md) | Projects and tasks: optimistic concurrency, activity log, locking    |
+| [M4](m4.md) | Dependency graph: **your assignment**, BFS and Kahn's algorithm      |
+| [M5](m5.md) | Risk engine: **your assignment**, the forward pass and critical path |
 
 M1 (tooling and the HTTP shell) is covered in the README and `docs/architecture.md`.

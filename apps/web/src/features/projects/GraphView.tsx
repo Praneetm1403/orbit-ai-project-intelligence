@@ -21,7 +21,7 @@ import { dependencyResponseSchema, layers, type GraphResponse, type Task } from 
 import { Alert, Spinner, StatusDot } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
 import { formatDate, taskStatusLabel, taskStatusTone } from './labels';
-import { projectKeys, projectPath, useGraph } from './queries';
+import { projectKeys, projectPath, useGraph, useRisks } from './queries';
 
 const COLUMN_WIDTH = 250;
 const ROW_HEIGHT = 96;
@@ -49,13 +49,13 @@ const statusStyle: Record<Task['status'], string> = {
   DONE: 'border-ok/60',
 };
 
-type TaskNode = Node<{ task: Task }, 'task'>;
+type TaskNode = Node<{ task: Task; critical: boolean }, 'task'>;
 
 function TaskNodeView({ data }: NodeProps<TaskNode>) {
-  const { task } = data;
+  const { task, critical } = data;
   return (
     <div
-      className={`w-[208px] cursor-pointer rounded-xl border bg-surface px-3.5 py-2.5 text-left text-xs text-ink transition-[border-color,box-shadow] duration-200 hover:border-accent ${statusStyle[task.status]}`}
+      className={`w-[208px] cursor-pointer rounded-xl border bg-surface px-3.5 py-2.5 text-left text-xs text-ink transition-[border-color,box-shadow] duration-200 hover:border-accent ${statusStyle[task.status]} ${critical ? 'ring-2 ring-accent/50 ring-offset-2 ring-offset-canvas' : ''}`}
     >
       <Handle type="target" position={Position.Left} />
       <div className="truncate text-sm font-medium">
@@ -81,7 +81,13 @@ const nodeTypes = { task: TaskNodeView };
  * Left-to-right layout: each task's column is one more than its deepest predecessor's
  * (`layers`, built on your topologicalSort). Within a column, tasks keep the server's order.
  */
-function layout(graph: GraphResponse): { nodes: TaskNode[]; edges: FlowEdge[] } {
+function layout(
+  graph: GraphResponse,
+  criticalPath: readonly string[],
+): { nodes: TaskNode[]; edges: FlowEdge[] } {
+  const onPath = new Set(criticalPath);
+  // Links between consecutive tasks on the critical path.
+  const criticalLinks = new Set(criticalPath.slice(1).map((id, i) => `${criticalPath[i]}>${id}`));
   const ids = graph.order;
   const column = layers(ids, graph.dependencies);
   const rowInColumn = new Map<number, number>();
@@ -97,24 +103,23 @@ function layout(graph: GraphResponse): { nodes: TaskNode[]; edges: FlowEdge[] } 
       id,
       type: 'task',
       position: { x: col * COLUMN_WIDTH, y: row * ROW_HEIGHT },
-      data: { task },
+      data: { task, critical: onPath.has(id) },
     });
   }
-  const edges: FlowEdge[] = graph.dependencies.map((d) => ({
-    id: d.id,
-    source: d.predecessorId,
-    target: d.successorId,
-    style: {
-      stroke: 'color-mix(in oklab, var(--color-accent) 55%, var(--color-muted))',
-      strokeWidth: 1.5,
-    },
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      color: 'color-mix(in oklab, var(--color-accent) 55%, var(--color-muted))',
-      width: 18,
-      height: 18,
-    },
-  }));
+  const edges: FlowEdge[] = graph.dependencies.map((d) => {
+    const critical = criticalLinks.has(`${d.predecessorId}>${d.successorId}`);
+    const color = critical
+      ? 'var(--color-accent)'
+      : 'color-mix(in oklab, var(--color-accent) 40%, var(--color-muted))';
+    return {
+      id: d.id,
+      source: d.predecessorId,
+      target: d.successorId,
+      animated: critical,
+      style: { stroke: color, strokeWidth: critical ? 2.5 : 1.5 },
+      markerEnd: { type: MarkerType.ArrowClosed, color, width: 18, height: 18 },
+    };
+  });
   return { nodes, edges };
 }
 
@@ -136,6 +141,8 @@ export function GraphView({
 }) {
   const queryClient = useQueryClient();
   const graph = useGraph(slug, projectId);
+  const risks = useRisks(slug, projectId);
+  const criticalPath = risks.data?.summary.criticalPath;
   const [error, setError] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: projectKeys.all(slug) });
   const base = `${projectPath(slug, projectId)}/dependencies`;
@@ -154,8 +161,8 @@ export function GraphView({
   });
 
   const { nodes, edges } = useMemo(
-    () => (graph.data ? layout(graph.data) : { nodes: [], edges: [] }),
-    [graph.data],
+    () => (graph.data ? layout(graph.data, criticalPath ?? []) : { nodes: [], edges: [] }),
+    [graph.data, criticalPath],
   );
 
   if (graph.isPending) return <Spinner label="Loading graph" />;
@@ -166,6 +173,7 @@ export function GraphView({
       {error ? <Alert>{error}</Alert> : null}
       <p className="text-sm text-muted">
         Arrows point from a task to the tasks that wait on it.
+        {criticalPath?.length ? ' The highlighted chain is the critical path.' : ''}
         {canWrite
           ? ' Drag from a task’s right edge to another task to link them; select an arrow and press Delete to remove it.'
           : ''}

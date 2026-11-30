@@ -7,3 +7,5 @@ export * from './common';
 export * from './projects';
 export * from './tasks';
 export * from './activity';
+export * from './graph';
+export * from './dependencies';

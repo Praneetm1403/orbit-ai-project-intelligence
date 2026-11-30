@@ -81,6 +81,10 @@ project; the activity feed is cursor-paginated). The board changes status throug
 editor, not drag and drop. Other people's edits appear on refetch (window focus or your own
 next change), not live; the version check makes this safe.
 
+From M4: `npm audit` reports advisories in a dependency of the Prisma CLI (`effect`, via
+`@prisma/config`). The CLI is a development tool and isn't part of the running app; fixing it
+means changing the Prisma version, planned as a separate change.
+
 ## Needed from you, and when
 
 | When | What                                                                                                                                               |

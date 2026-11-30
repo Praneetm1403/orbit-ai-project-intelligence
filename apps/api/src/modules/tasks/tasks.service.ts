@@ -13,10 +13,10 @@ import { invalidField, notFound, versionConflict } from '../../lib/errors';
 import { diffChanges, recordActivity } from '../activity/activity';
 import { requireProject } from '../projects/projects.service';
 
-type TaskWithAssignee = TaskRow & { assignee: { id: string; name: string } | null };
-const withAssignee = { assignee: { select: { id: true, name: true } } } as const;
+export type TaskWithAssignee = TaskRow & { assignee: { id: string; name: string } | null };
+export const withAssignee = { assignee: { select: { id: true, name: true } } } as const;
 
-function toDto(row: TaskWithAssignee): Task {
+export function toTaskDto(row: TaskWithAssignee): Task {
   return {
     id: row.id,
     projectId: row.projectId,
@@ -121,7 +121,7 @@ export function createTasksService(db: Db) {
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         take: 1000, // small-team projects; see docs/plan.md known limitations
       });
-      return rows.map(toDto);
+      return rows.map(toTaskDto);
     },
 
     async get(ctx: WorkspaceContext, projectId: string, taskId: string): Promise<Task> {
@@ -131,7 +131,7 @@ export function createTasksService(db: Db) {
         include: withAssignee,
       });
       if (!row) throw taskNotFound();
-      return toDto(row);
+      return toTaskDto(row);
     },
 
     async create(
@@ -174,7 +174,7 @@ export function createTasksService(db: Db) {
           entityId: row.id,
           metadata: { title: row.title },
         });
-        return toDto(row);
+        return toTaskDto(row);
       });
     },
 
@@ -209,7 +209,7 @@ export function createTasksService(db: Db) {
         const after = applyRules({ ...before, ...provided });
 
         const changes = diffChanges(before, after);
-        if (Object.keys(changes).length === 0) return toDto(current); // nothing to save
+        if (Object.keys(changes).length === 0) return toTaskDto(current); // nothing to save
         if (changes.assigneeId && after.assigneeId) {
           await assertAssignable(tx, ctx.organizationId, after.assigneeId);
         }
@@ -232,7 +232,7 @@ export function createTasksService(db: Db) {
           entityId: taskId,
           metadata: { title: after.title, changes },
         });
-        return toDto(
+        return toTaskDto(
           await tx.task.findUniqueOrThrow({ where: { id: taskId }, include: withAssignee }),
         );
       });
@@ -243,6 +243,10 @@ export function createTasksService(db: Db) {
         await requireProject(tx, ctx, projectId);
         const task = await tx.task.findFirst({ where: { id: taskId, projectId } });
         if (!task) throw taskNotFound();
+        // Its dependency edges are removed by ON DELETE CASCADE; count them for the history.
+        const dependenciesRemoved = await tx.taskDependency.count({
+          where: { OR: [{ predecessorId: taskId }, { successorId: taskId }] },
+        });
         await tx.task.delete({ where: { id: taskId } });
         await recordActivity(tx, {
           organizationId: ctx.organizationId,
@@ -251,7 +255,7 @@ export function createTasksService(db: Db) {
           eventType: 'task.deleted',
           entityType: 'task',
           entityId: taskId,
-          metadata: { title: task.title },
+          metadata: { title: task.title, dependenciesRemoved },
         });
       });
     },

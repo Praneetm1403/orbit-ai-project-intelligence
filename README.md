@@ -8,13 +8,16 @@ plans, and requires human approval before any recommended change is applied.
 
 ## Status
 
-**M3: Projects and tasks.** What exists today:
+**M4: Dependency graph.** What exists today:
 
 - **Projects:** create, edit, and delete (OWNER only), with status, start and target dates, and
   progress (tasks done / total).
 - **Tasks:** board (by status) and table views, plus an editor for status, priority, assignee,
   dates, estimate, milestone flag and blocked reason. Every save is **versioned**: if someone
   else changed the task first, you're told and can load their version instead of overwriting it.
+- **Dependencies:** tasks can wait on other tasks. Orbit refuses any link that would create a
+  loop (and tells you which loop), and draws the project as a left-to-right graph where you
+  can link tasks by dragging.
 - **Activity log:** every change is written in the same database transaction as the change
   itself, recording who changed which field from what to what.
 - **Accounts and workspaces (M2):** sign-in; workspaces with Owner / Member / Viewer roles;
@@ -22,7 +25,7 @@ plans, and requires human approval before any recommended change is applied.
 - **Foundation (M1):** npm-workspaces monorepo, validated config, structured logs, a
   consistent error format, health checks, and CI.
 
-The dependency graph is next (M4). See [`docs/plan.md`](docs/plan.md).
+The risk engine is next (M5). See [`docs/plan.md`](docs/plan.md).
 
 ## Prerequisites
 

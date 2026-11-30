@@ -2,7 +2,7 @@
 // Tables and columns are snake_case in PostgreSQL (@@map / @map); camelCase in TypeScript.
 //
 // Identity (M1–M2): users, sessions, organizations, memberships.
-// Work (M3): projects, tasks, activity_events. Later milestones add more through new migrations.
+// Work (M3–M4): projects, tasks, task_dependencies, activity_events. Later milestones add more through new migrations.
 // CHECK constraints live in raw SQL migrations (Prisma's schema language can't express them).
 
 generator client {
@@ -33,9 +33,10 @@ model User {
 
   sessions         Session[]
   memberships      Membership[]
-  projectsCreated  Project[]       @relation("ProjectCreator")
-  tasksCreated     Task[]          @relation("TaskCreator")
-  tasksAssigned    Task[]          @relation("TaskAssignee")
+  projectsCreated  Project[]        @relation("ProjectCreator")
+  tasksCreated     Task[]           @relation("TaskCreator")
+  tasksAssigned    Task[]           @relation("TaskAssignee")
+  dependencies     TaskDependency[]
   activityAuthored ActivityEvent[]
 
   @@map("users")
@@ -128,9 +129,10 @@ model Project {
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy    User            @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User             @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
   tasks        Task[]
+  dependencies TaskDependency[]
   activity     ActivityEvent[]
 
   /// Exists only so tasks can reference (id, organization_id) together (ADR-0006).
@@ -163,9 +165,11 @@ model Task {
 
   /// Composite FK: a task's organization_id must equal its project's organization_id,
   /// so the database itself refuses a task that points across tenants (ADR-0006).
-  project   Project @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
-  assignee  User?   @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  createdBy User    @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  project      Project          @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  assignee     User?            @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy    User             @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  successors   TaskDependency[] @relation("DependencyPredecessor")
+  predecessors TaskDependency[] @relation("DependencySuccessor")
 
   /// Lets dependency edges (M4) require both tasks to be in the same project.
   @@unique([id, projectId])
@@ -173,6 +177,37 @@ model Task {
   @@index([organizationId, assigneeId])
   @@index([projectId, dueDate])
   @@map("tasks")
+}
+
+enum DependencyType {
+  FINISH_TO_START
+
+  @@map("dependency_type")
+}
+
+/// An edge in the project's dependency graph: predecessor must finish before successor starts.
+/// Both composite foreign keys include project_id, so an edge between tasks of different
+/// projects can't be stored. "No cycles" can't be a constraint: the service checks it under a
+/// per-project row lock (docs/architecture.md §7).
+model TaskDependency {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId     String         @map("project_id") @db.Uuid
+  predecessorId String         @map("predecessor_id") @db.Uuid
+  successorId   String         @map("successor_id") @db.Uuid
+  type          DependencyType @default(FINISH_TO_START)
+  createdById   String         @map("created_by_id") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  predecessor Task    @relation("DependencyPredecessor", fields: [predecessorId, projectId], references: [id, projectId], onDelete: Cascade)
+  successor   Task    @relation("DependencySuccessor", fields: [successorId, projectId], references: [id, projectId], onDelete: Cascade)
+  createdBy   User    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  /// No duplicate edges.
+  @@unique([predecessorId, successorId])
+  @@index([projectId])
+  @@index([successorId])
+  @@map("task_dependencies")
 }
 
 /// Append-only history. The application never updates or deletes these rows.

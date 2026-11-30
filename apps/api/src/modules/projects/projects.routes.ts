@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import {
   activityQuerySchema,
+  createDependencyRequestSchema,
   createProjectRequestSchema,
   createTaskRequestSchema,
   updateProjectRequestSchema,
@@ -11,18 +12,27 @@ import type { Db } from '../../lib/db';
 import { getWorkspace } from '../../lib/context';
 import { requirePermission } from '../../middleware/workspace';
 import { listProjectActivity } from '../activity/activity';
+import type { DependenciesService } from '../dependencies/dependencies.service';
 import type { TasksService } from '../tasks/tasks.service';
 import { requireProject, type ProjectsService } from './projects.service';
 
 const projectParams = z.object({ projectId: z.uuid('Invalid project id') });
 const taskParams = projectParams.extend({ taskId: z.uuid('Invalid task id') });
+const dependencyParams = projectParams.extend({
+  dependencyId: z.uuid('Invalid dependency id'),
+});
 
 /**
  * Mounted at /api/orgs/:orgSlug/projects, behind `loadWorkspace`, so every handler already
  * knows the caller's workspace and role. Reads need `workspace.read` (any member, including
  * VIEWER); changes need `project.write`; deleting a whole project needs `project.delete`.
  */
-export function projectsRouter(projects: ProjectsService, tasks: TasksService, db: Db): Router {
+export function projectsRouter(
+  projects: ProjectsService,
+  tasks: TasksService,
+  dependencies: DependenciesService,
+  db: Db,
+): Router {
   const router = Router({ mergeParams: true });
   const read = requirePermission('workspace.read');
   const write = requirePermission('project.write');
@@ -85,6 +95,30 @@ export function projectsRouter(projects: ProjectsService, tasks: TasksService, d
   router.delete('/:projectId/tasks/:taskId', write, async (req, res) => {
     const { projectId, taskId } = taskParams.parse(req.params);
     await tasks.remove(getWorkspace(req), projectId, taskId);
+    res.status(204).end();
+  });
+
+  router.get('/:projectId/graph', read, async (req, res) => {
+    const { projectId } = projectParams.parse(req.params);
+    res.json(await dependencies.graph(getWorkspace(req), projectId));
+  });
+
+  router.get('/:projectId/dependencies', read, async (req, res) => {
+    const { projectId } = projectParams.parse(req.params);
+    res.json({ dependencies: await dependencies.list(getWorkspace(req), projectId) });
+  });
+
+  router.post('/:projectId/dependencies', write, async (req, res) => {
+    const { projectId } = projectParams.parse(req.params);
+    const input = createDependencyRequestSchema.parse(req.body);
+    res
+      .status(201)
+      .json({ dependency: await dependencies.create(getWorkspace(req), projectId, input) });
+  });
+
+  router.delete('/:projectId/dependencies/:dependencyId', write, async (req, res) => {
+    const { projectId, dependencyId } = dependencyParams.parse(req.params);
+    await dependencies.remove(getWorkspace(req), projectId, dependencyId);
     res.status(204).end();
   });
 

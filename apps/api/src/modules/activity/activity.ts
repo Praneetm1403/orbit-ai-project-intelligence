@@ -23,7 +23,7 @@ type RecordInput = {
   projectId: string | null;
   actorId: string | null;
   eventType: ActivityEventType;
-  entityType: 'project' | 'task';
+  entityType: 'project' | 'task' | 'dependency';
   entityId: string;
   metadata: Prisma.InputJsonObject;
 };

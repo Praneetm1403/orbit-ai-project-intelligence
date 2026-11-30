@@ -56,6 +56,14 @@ function describe(e: ActivityEvent, names: Map<string, string>): string {
       return `added ${subject}`;
     case 'task.deleted':
       return `deleted ${subject}`;
+    case 'dependency.created':
+    case 'dependency.deleted': {
+      const d = e.metadata as { predecessor?: { title?: string }; successor?: { title?: string } };
+      const pair = `“${d.successor?.title ?? '?'}” waits on “${d.predecessor?.title ?? '?'}”`;
+      return e.eventType === 'dependency.created'
+        ? `linked tasks: ${pair}`
+        : `removed the link ${pair}`;
+    }
     case 'task.unassigned':
       return `unassigned ${subject} because its assignee left the workspace`;
     case 'project.updated':

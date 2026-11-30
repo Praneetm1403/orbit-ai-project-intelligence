@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   activityPageSchema,
+  graphResponseSchema,
   projectResponseSchema,
   projectsResponseSchema,
   tasksResponseSchema,
@@ -52,5 +53,13 @@ export function useActivity(slug: string, id: string) {
       ),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
+/** Tasks + dependency edges + dependency order for one project. */
+export function useGraph(slug: string, id: string) {
+  return useQuery({
+    queryKey: [...projectKeys.one(slug, id), 'graph'] as const,
+    queryFn: () => api.get(`${projectPath(slug, id)}/graph`, graphResponseSchema),
   });
 }

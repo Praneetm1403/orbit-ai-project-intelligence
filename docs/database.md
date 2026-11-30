@@ -153,7 +153,10 @@ Index `(project_id)` — load whole graph; `(successor_id)` — "what does this 
 Index `(project_id, created_at DESC, id)` and `(organization_id, created_at DESC, id)` — feeds
 with cursor pagination. No UPDATE/DELETE paths exist in the application.
 
-### risk_analyses (snapshots)
+### risk_analyses (snapshots), planned for M7
+
+Not created yet: M5 computes risks on every read and stores nothing. Snapshots are
+added when AI explanations and proposals need to cite a fixed analysis.
 
 | Column                      | Type                                     | Notes                                                   |
 | --------------------------- | ---------------------------------------- | ------------------------------------------------------- |

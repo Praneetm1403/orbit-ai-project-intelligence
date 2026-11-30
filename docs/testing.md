@@ -76,8 +76,25 @@ Totals after M3: 48 unit/component tests, 61 integration tests.
 exercise (`docs/learning/m4.md`); until they are, the 20 graph tests and the dependency
 integration tests fail.
 
-Totals after M4 (with both functions implemented): **68 unit/component tests (38 shared,
-21 API, 9 web), 74 integration tests.**
+Totals after M4: 68 unit/component tests, 74 integration tests.
+
+## What M5 tests cover
+
+| File                                        | Tests | Highlights                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `risk-engine/schedule.test.ts`              | 17    | Forward pass: single task, chains, multiple prerequisites (latest wins; ties keep the first), planned starts, DONE predecessors, milestones (0 days), durations inferred from dates, unknown durations propagating downstream, in-progress tasks, diamonds, 10,000 tasks / ~30,000 links under 200 ms. Critical path from the last milestone, without milestones, and when nothing is known |
+| `risk-engine/analyze.test.ts`               | 14    | The PRD launch story end to end; completed predecessor; overdue; blocked (marked and waiting); due soon; missing data naming the hidden milestone; one knock-on finding for many downstream tasks; sort order; determinism; cycles and unknown ids; the API contract (Zod); evidence caps; 10,000 tasks under 500 ms                                                                        |
+| `api/modules/risks/risks.int.test.ts`       | 6     | Real database: forecast and findings, completedAt read from the database, project target date, empty project, "today" from the client (±1 day) and from the server, VIEWER access and tenant isolation                                                                                                                                                                                      |
+| `web/features/projects/RisksPanel.test.tsx` | 3     | Forecast against target, findings, local "today" sent to the API, opening tasks from findings and the critical path, assumptions on request                                                                                                                                                                                                                                                 |
+
+`npm run bench -w @orbit/risk-engine` benchmarks 100 / 1,000 / 10,000-task projects; results
+are in `docs/risk-engine.md`.
+
+`forwardPass` is written by the project owner as a learning exercise (`docs/learning/m5.md`);
+until it is, most engine tests and the risk integration tests fail.
+
+Totals after M5 (with `forwardPass` implemented): **103 unit/component tests (31 engine,
+38 shared, 21 API, 13 web), 80 integration tests.**
 
 ## Mocking policy
 

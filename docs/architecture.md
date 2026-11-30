@@ -53,7 +53,7 @@ orbit/
 │     └─ src/ (routes/, features/, components/ui/, lib/api.ts)
 ├─ packages/
 │  ├─ shared/              Zod schemas + types shared by api and web (single source of truth)
-│  └─ risk-engine/         graph + scheduling algorithms; zero dependencies on Express/Prisma
+│  └─ risk-engine/         forward pass, critical path, findings; zero dependencies on Express/Prisma (graph algorithms live in shared/graph.ts)
 ├─ e2e/                    Playwright tests
 ├─ benchmarks/
 └─ docs/

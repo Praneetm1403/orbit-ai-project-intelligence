@@ -8,7 +8,7 @@ plans, and requires human approval before any recommended change is applied.
 
 ## Status
 
-**M4: Dependency graph.** What exists today:
+**M5: Risk engine.** What exists today:
 
 - **Projects:** create, edit, and delete (OWNER only), with status, start and target dates, and
   progress (tasks done / total).
@@ -18,6 +18,10 @@ plans, and requires human approval before any recommended change is applied.
 - **Dependencies:** tasks can wait on other tasks. Orbit refuses any link that would create a
   loop (and tells you which loop), and draws the project as a left-to-right graph where you
   can link tasks by dragging.
+- **Risks:** a deterministic engine forecasts when every task will finish, finds the critical
+  path, and flags overdue, blocked and projected-late work, knock-on effects and missing
+  estimates, each with its evidence and how certain it is. Missing estimates are reported as
+  uncertainty, never filled with invented numbers.
 - **Activity log:** every change is written in the same database transaction as the change
   itself, recording who changed which field from what to what.
 - **Accounts and workspaces (M2):** sign-in; workspaces with Owner / Member / Viewer roles;
@@ -25,7 +29,7 @@ plans, and requires human approval before any recommended change is applied.
 - **Foundation (M1):** npm-workspaces monorepo, validated config, structured logs, a
   consistent error format, health checks, and CI.
 
-The risk engine is next (M5). See [`docs/plan.md`](docs/plan.md).
+AI planning and explanations are next (M6). See [`docs/plan.md`](docs/plan.md).
 
 ## Prerequisites
 
@@ -113,6 +117,7 @@ Open http://localhost:5173. The status card should show the API and database as 
 | [docs/design.md](docs/design.md)             | Visual design: theme, tokens, components             |
 | [docs/security.md](docs/security.md)         | Auth, tenant isolation, known limitations            |
 | [docs/testing.md](docs/testing.md)           | Test layers and commands                             |
+| [docs/risk-engine.md](docs/risk-engine.md)   | Forecasting model, finding rules, benchmarks         |
 | [docs/plan.md](docs/plan.md)                 | Milestones and risk register                         |
 | [docs/decisions/](docs/decisions/)           | Architectural decision records                       |
 | [docs/learning/](docs/learning/)             | Study notes per milestone, with interview questions  |

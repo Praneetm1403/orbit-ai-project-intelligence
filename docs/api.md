@@ -147,3 +147,25 @@ Errors when linking:
 
 Deleting a task removes its links (`task.deleted` metadata includes `dependenciesRemoved`).
 Linking and unlinking write `dependency.created` / `dependency.deleted` events.
+
+## Risks (M5)
+
+Also under `/orgs/:orgSlug/projects/:projectId`.
+
+| Method | Path     | Permission       | Query              | Success                               |
+| ------ | -------- | ---------------- | ------------------ | ------------------------------------- |
+| GET    | `/risks` | `workspace.read` | `today` (optional) | `200 { summary, findings, schedule }` |
+
+Computed on every request by the pure risk engine (nothing is stored). `today` is the caller's
+local date (`YYYY-MM-DD`); it must be within one day of the server's UTC date, else
+`400 VALIDATION_ERROR`. Without it, the server's UTC date is used.
+
+- `summary`: engine version, `asOf`, counts by severity, `projectedFinish`, `targetDate`,
+  `targetSlackDays`, `criticalPath` (task ids), `unknownForecasts`, model `assumptions`.
+- `findings`: `{ id, type, severity, certainty, taskId, title, detail, evidence, assumptions }`,
+  most serious first. Types: `OVERDUE`, `BLOCKED`, `DUE_SOON`, `PROJECTED_LATE`,
+  `DOWNSTREAM_IMPACT`, `MISSING_SCHEDULE_DATA`.
+- `schedule`: per task `{ projectedStart, projectedFinish, durationDays, durationSource,
+slackDays, onCriticalPath }`; dates are null when they can't be known.
+
+Rules and the model: [risk-engine.md](risk-engine.md). Schemas: `packages/shared/src/risks.ts`.

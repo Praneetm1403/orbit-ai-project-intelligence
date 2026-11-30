@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { can, taskResponseSchema, TASK_STATUSES, type Task } from '@orbit/shared';
@@ -20,10 +20,14 @@ import { ProjectFormModal } from './ProjectFormModal';
 import { projectKeys, projectPath, useProject, useTasks } from './queries';
 import { TaskEditor } from './TaskEditor';
 
-type View = 'board' | 'table' | 'activity';
+/** Loaded only when the Graph tab is opened: React Flow is most of the bundle's weight. */
+const GraphView = lazy(() => import('./GraphView').then((m) => ({ default: m.GraphView })));
+
+type View = 'board' | 'table' | 'graph' | 'activity';
 const VIEWS: { id: View; label: string }[] = [
   { id: 'board', label: 'Board' },
   { id: 'table', label: 'Table' },
+  { id: 'graph', label: 'Graph' },
   { id: 'activity', label: 'Activity' },
 ];
 
@@ -270,6 +274,15 @@ export function ProjectPage() {
 
       {view === 'activity' ? (
         <ActivityFeed slug={slug} projectId={projectId} />
+      ) : view === 'graph' ? (
+        <Suspense fallback={<Spinner label="Loading graph" />}>
+          <GraphView
+            slug={slug}
+            projectId={projectId}
+            canWrite={canWrite}
+            onOpenTask={setOpenTaskId}
+          />
+        </Suspense>
       ) : tasks.isPending ? (
         <Spinner label="Loading tasks" />
       ) : tasks.isError ? (

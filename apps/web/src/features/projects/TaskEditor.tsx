@@ -15,6 +15,7 @@ import { Alert, Button, Field, SelectField, TextAreaField } from '../../componen
 import { ApiError, api, errorMessage } from '../../lib/api';
 import { apiFieldErrors, orNull, zodFieldErrors, type FieldErrors } from '../../lib/form';
 import { useMembers } from '../workspaces/useWorkspace';
+import { DependenciesPanel } from './DependenciesPanel';
 import { priorityLabel, taskStatusLabel } from './labels';
 import { projectKeys, projectPath } from './queries';
 
@@ -244,6 +245,8 @@ export function TaskEditor({
               Milestone (a point in time, with no duration)
             </label>
           </fieldset>
+
+          <DependenciesPanel slug={slug} projectId={projectId} task={task} canWrite={canWrite} />
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
             {canWrite ? (

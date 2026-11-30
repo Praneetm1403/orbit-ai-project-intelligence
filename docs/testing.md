@@ -63,7 +63,21 @@ Totals after M2: 39 unit/component tests, 38 integration tests.
 The activity-feed pagination test walks every page and checks the result equals the
 database's own `(created_at DESC, id DESC)` order, with no gaps or repeats.
 
-Totals after M3: **48 unit/component tests (18 shared, 21 API, 9 web), 61 integration tests.**
+Totals after M3: 48 unit/component tests, 61 integration tests.
+
+## What M4 tests cover
+
+| File                                                | Tests | Highlights                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/graph.test.ts`                              | 20    | `findPath`: shortest path, unreachable, existing cycles, diamonds, 20,000-node chain under 500 ms. `topologicalSort`: valid order, deterministic tie-breaking, `stuck` nodes on cycles, unknown ids and duplicate edges, 5,000 nodes / ~15,000 edges under 500 ms. `layers`                                                 |
+| `api/modules/dependencies/dependencies.int.test.ts` | 13    | Self-link, duplicate, direct and indirect cycles (message names the loop), diamonds allowed, cross-project refused by the API **and by the composite FKs directly**, roles and tenants, **two concurrent requests that together would form a cycle → exactly one succeeds**, graph order, deleting a task removes its links |
+
+`graph.ts`'s `findPath` and `topologicalSort` are written by the project owner as a learning
+exercise (`docs/learning/m4.md`); until they are, the 20 graph tests and the dependency
+integration tests fail.
+
+Totals after M4 (with both functions implemented): **68 unit/component tests (38 shared,
+21 API, 9 web), 74 integration tests.**
 
 ## Mocking policy
 

@@ -44,6 +44,9 @@ Describes what is implemented. Limitations are listed honestly at the end.
   removal deletes that row before unassigning tasks, so an assignment racing a removal can't
   leave a task assigned to someone who left (tested concurrently).
 - Writes need `project.write`; deleting a whole project needs `project.delete` (OWNER).
+- Dependency links (M4): both ends must be in the same project, enforced by two composite
+  foreign keys sharing `project_id`. Link changes lock the project row so concurrent requests
+  can't together create a cycle (tested).
 - History is append-only: no API updates or deletes activity events.
 
 ## Data handling

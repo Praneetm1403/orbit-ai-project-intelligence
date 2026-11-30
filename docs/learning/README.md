@@ -16,5 +16,6 @@ How to use them:
 | ----------- | ----------------------------------------------------------------- |
 | [M2](m2.md) | Authentication, workspaces, roles, tenant isolation               |
 | [M3](m3.md) | Projects and tasks: optimistic concurrency, activity log, locking |
+| [M4](m4.md) | Dependency graph: **your assignment**, BFS and Kahn's algorithm   |
 
 M1 (tooling and the HTTP shell) is covered in the README and `docs/architecture.md`.

@@ -19,18 +19,18 @@ Every error has one shape:
 }
 ```
 
-| Status | Codes                                                                                              |
-| ------ | -------------------------------------------------------------------------------------------------- |
-| 400    | `VALIDATION_ERROR`, `INVALID_JSON`                                                                 |
-| 401    | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`                                                           |
-| 403    | `FORBIDDEN` (member of the workspace, but the role lacks permission)                               |
-| 404    | `NOT_FOUND` (also for workspaces you aren't a member of), `ROUTE_NOT_FOUND`, `INVALID_INVITE_CODE` |
-| 409    | `EMAIL_TAKEN`, `SLUG_TAKEN`, `ALREADY_MEMBER`, `LAST_OWNER`, `VERSION_CONFLICT`, `CONFLICT`        |
-| 413    | `PAYLOAD_TOO_LARGE` (bodies over 100 kB)                                                           |
-| 415    | `UNSUPPORTED_MEDIA_TYPE` (mutating bodies must be JSON)                                            |
-| 429    | `RATE_LIMITED`                                                                                     |
-| 503    | `DATABASE_UNAVAILABLE`                                                                             |
-| 500    | `INTERNAL_ERROR`                                                                                   |
+| Status | Codes                                                                                                                                |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 400    | `VALIDATION_ERROR`, `INVALID_JSON`                                                                                                   |
+| 401    | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`                                                                                             |
+| 403    | `FORBIDDEN` (member of the workspace, but the role lacks permission)                                                                 |
+| 404    | `NOT_FOUND` (also for workspaces you aren't a member of), `ROUTE_NOT_FOUND`, `INVALID_INVITE_CODE`                                   |
+| 409    | `EMAIL_TAKEN`, `SLUG_TAKEN`, `ALREADY_MEMBER`, `LAST_OWNER`, `VERSION_CONFLICT`, `DEPENDENCY_EXISTS`, `DEPENDENCY_CYCLE`, `CONFLICT` |
+| 413    | `PAYLOAD_TOO_LARGE` (bodies over 100 kB)                                                                                             |
+| 415    | `UNSUPPORTED_MEDIA_TYPE` (mutating bodies must be JSON)                                                                              |
+| 429    | `RATE_LIMITED`                                                                                                                       |
+| 503    | `DATABASE_UNAVAILABLE`                                                                                                               |
+| 500    | `INTERNAL_ERROR`                                                                                                                     |
 
 ## Health
 
@@ -122,3 +122,28 @@ curl -i -X PATCH http://localhost:3000/api/orgs/acme/projects/<projectId>/tasks/
   -H 'Content-Type: application/json' -b 'orbit_session=<token>' \
   -d '{"version":3,"status":"DONE"}'
 ```
+
+## Dependencies and graph (M4)
+
+Also under `/orgs/:orgSlug/projects/:projectId`. A dependency means "predecessor must finish
+before successor starts".
+
+| Method | Path                          | Permission       | Body                             | Success                              |
+| ------ | ----------------------------- | ---------------- | -------------------------------- | ------------------------------------ |
+| GET    | `/graph`                      | `workspace.read` | –                                | `200 { tasks, dependencies, order }` |
+| GET    | `/dependencies`               | `workspace.read` | –                                | `200 { dependencies }`               |
+| POST   | `/dependencies`               | `project.write`  | `{ predecessorId, successorId }` | `201 { dependency }`                 |
+| DELETE | `/dependencies/:dependencyId` | `project.write`  | –                                | `204`                                |
+
+`order` lists task ids so that each task comes after everything it waits on.
+
+Errors when linking:
+
+- `400 VALIDATION_ERROR`: a task can't depend on itself.
+- `404 NOT_FOUND`: either task isn't in this project.
+- `409 DEPENDENCY_EXISTS`: the link already exists.
+- `409 DEPENDENCY_CYCLE`: the link would create a loop. The message names it, e.g.
+  `That would create a loop: “Launch” → “Auth API” → “Payments” → “Launch”.`
+
+Deleting a task removes its links (`task.deleted` metadata includes `dependenciesRemoved`).
+Linking and unlinking write `dependency.created` / `dependency.deleted` events.

@@ -12,6 +12,7 @@ import { authRouter } from './modules/auth/auth.routes';
 import { createAuthService } from './modules/auth/auth.service';
 import { healthRouter } from './modules/health/health.routes';
 import { orgsRouter } from './modules/orgs/orgs.routes';
+import { createDependenciesService } from './modules/dependencies/dependencies.service';
 import { createOrgsService } from './modules/orgs/orgs.service';
 import { projectsRouter } from './modules/projects/projects.routes';
 import { createProjectsService } from './modules/projects/projects.service';
@@ -55,7 +56,12 @@ export function createApp({ config, db, logger }: AppDeps): Express {
   api.use(
     '/orgs',
     orgsRouter(createOrgsService(db), db, config, {
-      '/projects': projectsRouter(createProjectsService(db), createTasksService(db), db),
+      '/projects': projectsRouter(
+        createProjectsService(db),
+        createTasksService(db),
+        createDependenciesService(db),
+        db,
+      ),
     }),
   );
   api.use(apiNotFound);

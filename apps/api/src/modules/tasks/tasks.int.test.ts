@@ -113,7 +113,7 @@ describe('task CRUD and rules', () => {
     expect((await owner.agent.delete(`${tasks}/${body.task.id}`)).status).toBe(204);
     expect((await owner.agent.get(`${tasks}/${body.task.id}`)).status).toBe(404);
     const event = await db.activityEvent.findFirstOrThrow({ where: { eventType: 'task.deleted' } });
-    expect(event.metadata).toEqual({ title: 'Gone soon' });
+    expect(event.metadata).toEqual({ title: 'Gone soon', dependenciesRemoved: 0 });
   });
 
   it('VIEWER can read tasks but not change them', async () => {

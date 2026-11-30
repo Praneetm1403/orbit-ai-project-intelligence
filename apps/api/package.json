@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
+    "@orbit/risk-engine": "^0.0.0",
     "@orbit/shared": "^0.0.0",
     "@prisma/client": "^6.19.3",
     "cookie-parser": "^1.4.7",

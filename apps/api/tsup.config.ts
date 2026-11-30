@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsup';
 
-// Bundles the API (and the @orbit/shared source it imports) into dist/server.js.
+// Bundles the API (and the @orbit/shared and @orbit/risk-engine source it imports) into dist/server.js.
 // Node packages stay external and are loaded from node_modules at runtime.
 export default defineConfig({
   entry: ['src/server.ts'],
@@ -9,5 +9,5 @@ export default defineConfig({
   platform: 'node',
   sourcemap: true,
   clean: true,
-  noExternal: ['@orbit/shared'],
+  noExternal: ['@orbit/shared', '@orbit/risk-engine'],
 });

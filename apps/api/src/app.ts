@@ -16,6 +16,7 @@ import { createDependenciesService } from './modules/dependencies/dependencies.s
 import { createOrgsService } from './modules/orgs/orgs.service';
 import { projectsRouter } from './modules/projects/projects.routes';
 import { createProjectsService } from './modules/projects/projects.service';
+import { createRisksService } from './modules/risks/risks.service';
 import { createTasksService } from './modules/tasks/tasks.service';
 
 export type AppDeps = {
@@ -60,6 +61,7 @@ export function createApp({ config, db, logger }: AppDeps): Express {
         createProjectsService(db),
         createTasksService(db),
         createDependenciesService(db),
+        createRisksService(db),
         db,
       ),
     }),

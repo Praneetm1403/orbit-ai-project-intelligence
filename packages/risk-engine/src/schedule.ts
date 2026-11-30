@@ -91,11 +91,108 @@ export function forwardPass(
   predecessors: ReadonlyMap<string, readonly string[]>,
   today: number,
 ): Map<string, Scheduled> {
-  void order;
-  void tasks;
-  void predecessors;
-  void today;
-  throw new Error('forwardPass is not implemented yet. See the instructions above it.');
+  const result = new Map<string, Scheduled>();
+
+  // Step 1: Visit tasks in topological order
+  for (const id of order) {
+    const task = tasks.get(id);
+
+    // Skip IDs that don't exist in the tasks Map
+    if (!task) continue;
+
+    // Step 2: Completed tasks don't constrain successors
+    if (task.status === 'DONE') {
+      result.set(id, doneSchedule(task));
+      continue;
+    }
+
+    // Step 3: Initialize scheduling information
+    const duration = durationOf(task);
+    let start = ownFloor(task, today);
+    let driverId: string | null = null;
+    let blocked = false;
+
+    // Step 4: Check all predecessors
+    for (const p of predecessors.get(id) ?? []) {
+      const s = result.get(p);
+
+      // Predecessor hasn't been scheduled
+      if (!s) {
+        blocked = true;
+        continue;
+      }
+
+      // Completed predecessors don't hold this task up
+      if (s.done) continue;
+
+      // Unknown predecessor schedule blocks this task
+      if (!s.known) {
+        blocked = true;
+        continue;
+      }
+
+      // Find the predecessor that forces this task to start latest
+      if (s.nextStart !== null && s.nextStart > start) {
+        start = s.nextStart;
+        driverId = p;
+      }
+    }
+
+    // Step 5: If any predecessor is unknown, this task is blocked
+    if (blocked) {
+      result.set(id, {
+        taskId: id,
+        known: false,
+        start: null,
+        finish: null,
+        nextStart: null,
+        driverId: null,
+        duration,
+        done: false,
+      });
+
+      continue;
+    }
+
+    // Step 6: Duration is unknown, but start date is known
+    if (duration === null) {
+      result.set(id, {
+        taskId: id,
+        known: false,
+        start,
+        finish: null,
+        nextStart: null,
+        driverId,
+        duration: null,
+        done: false,
+      });
+
+      continue;
+    }
+
+    // Step 7: Calculate finish date
+    let finish = duration.days === 0 ? start : start + duration.days - 1;
+
+    // An unfinished task cannot finish in the past
+    finish = Math.max(finish, today);
+
+    // Step 8: Calculate when successors can start
+    const nextStart = duration.days === 0 ? finish : finish + 1;
+
+    // Step 9: Save the completed schedule calculation
+    result.set(id, {
+      taskId: id,
+      known: true,
+      start,
+      finish,
+      nextStart,
+      driverId,
+      duration,
+      done: false,
+    });
+  }
+
+  return result;
 }
 
 /**

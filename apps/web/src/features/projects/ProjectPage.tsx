@@ -3,7 +3,18 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { can, taskResponseSchema, TASK_STATUSES, type Task } from '@orbit/shared';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { Alert, Badge, Button, Spinner } from '../../components/ui';
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  EmptyState,
+  inputClass,
+  ProgressRing,
+  Spinner,
+  StatusDot,
+  Tabs,
+} from '../../components/ui';
 import { ApiError, api, errorMessage } from '../../lib/api';
 import { useWorkspace, useWorkspaceSlug } from '../workspaces/useWorkspace';
 import { ActivityFeed } from './ActivityFeed';
@@ -48,7 +59,7 @@ function QuickAddTask({ slug, projectId }: { slug: string; projectId: string }) 
     if (title.trim()) add.mutate(title);
   }
   return (
-    <form onSubmit={submit} className="flex flex-wrap gap-2">
+    <form onSubmit={submit} className="glass flex flex-wrap gap-2 rounded-xl p-2">
       <label htmlFor="quick-add" className="sr-only">
         New task title
       </label>
@@ -58,12 +69,14 @@ function QuickAddTask({ slug, projectId }: { slug: string; projectId: string }) 
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Add a task…"
         maxLength={200}
-        className="min-w-0 flex-1 rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/40"
+        className={`min-w-0 flex-1 basis-48 ${inputClass} border-transparent bg-transparent hover:border-transparent`}
       />
       <Button type="submit" disabled={add.isPending || !title.trim()}>
         Add task
       </Button>
-      {add.isError ? <p className="w-full text-sm text-danger">{errorMessage(add.error)}</p> : null}
+      {add.isError ? (
+        <p className="w-full px-1 pb-1 text-sm text-danger">{errorMessage(add.error)}</p>
+      ) : null}
     </form>
   );
 }
@@ -73,16 +86,25 @@ function TaskCard({ task, onOpen }: { task: Task; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="w-full rounded-lg border border-border bg-surface p-3 text-left text-sm shadow-sm hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-accent"
+      className="w-full animate-rise rounded-xl border border-border bg-surface/80 p-3.5 text-left text-sm shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-[0_10px_30px_-14px_var(--color-accent)] focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <div className="font-medium">
-        {task.isMilestone ? <span aria-label="Milestone">◆ </span> : null}
+      <div className="leading-snug font-medium">
+        {task.isMilestone ? (
+          <span aria-label="Milestone" className="mr-1 text-accent">
+            ◆
+          </span>
+        ) : null}
         {task.title}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
         <Badge tone={priorityTone[task.priority]}>{priorityLabel[task.priority]}</Badge>
         {task.dueDate ? <span>Due {formatDate(task.dueDate)}</span> : null}
-        {task.assignee ? <span>· {task.assignee.name}</span> : null}
+        {task.assignee ? (
+          <span className="ml-auto inline-flex items-center gap-1.5" title={task.assignee.name}>
+            <Avatar name={task.assignee.name} className="size-5 text-[9px]" />
+            <span className="sr-only">Assigned to {task.assignee.name}</span>
+          </span>
+        ) : null}
       </div>
       {task.status === 'BLOCKED' && task.blockedReason ? (
         <p className="mt-1.5 text-xs text-danger">Blocked: {task.blockedReason}</p>
@@ -100,13 +122,16 @@ function Board({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) 
           <section
             key={status}
             aria-label={taskStatusLabel[status]}
-            className="rounded-xl bg-canvas p-3"
+            className="glass rounded-2xl p-3"
           >
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <h2 className="mb-3 flex items-center gap-2 px-1 text-sm font-semibold">
+              <StatusDot tone={taskStatusTone[status]} className="size-2" />
               {taskStatusLabel[status]}
-              <span className="text-muted">{column.length}</span>
+              <span className="ml-auto rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-muted">
+                {column.length}
+              </span>
             </h2>
-            <div className="space-y-2">
+            <div className="min-h-12 space-y-2">
               {column.map((t) => (
                 <TaskCard key={t.id} task={t} onOpen={() => onOpen(t)} />
               ))}
@@ -120,9 +145,9 @@ function Board({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) 
 
 function Table({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+    <div className="glass animate-rise overflow-x-auto rounded-2xl">
       <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="border-b border-border text-xs text-muted">
+        <thead className="border-b border-border text-xs tracking-wide text-muted uppercase">
           <tr>
             <th className="px-4 py-2 font-medium">Task</th>
             <th className="px-4 py-2 font-medium">Status</th>
@@ -134,7 +159,7 @@ function Table({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) 
         </thead>
         <tbody className="divide-y divide-border">
           {tasks.map((t) => (
-            <tr key={t.id}>
+            <tr key={t.id} className="transition-colors hover:bg-surface-2/60">
               <td className="px-4 py-2">
                 <button
                   type="button"
@@ -197,17 +222,16 @@ export function ProjectPage() {
   if (project.isError) {
     const missing = project.error instanceof ApiError && project.error.status === 404;
     return (
-      <div className="max-w-md">
-        <h1 className="text-xl font-semibold">
-          {missing ? 'Project not found' : 'Could not load project'}
-        </h1>
-        <p className="mt-2 text-muted">
-          {missing ? 'It may have been deleted.' : errorMessage(project.error)}
-        </p>
-        <Link to={`/w/${slug}`} className="mt-4 inline-block text-accent hover:underline">
-          Back to projects
-        </Link>
-      </div>
+      <EmptyState
+        title={missing ? 'Project not found' : 'Could not load project'}
+        action={
+          <Link to={`/w/${slug}`} className="font-medium text-accent hover:underline">
+            Back to projects
+          </Link>
+        }
+      >
+        {missing ? 'It may have been deleted.' : errorMessage(project.error)}
+      </EmptyState>
     );
   }
 
@@ -218,21 +242,24 @@ export function ProjectPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link to={`/w/${slug}`} className="text-sm text-muted hover:text-ink">
-          ← Projects
+      <div className="glass animate-rise rounded-2xl p-6">
+        <Link
+          to={`/w/${slug}`}
+          className="inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-ink"
+        >
+          <span aria-hidden>←</span> Projects
         </Link>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{p.name}</h1>
+        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-[1_1_18rem]">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-3xl">
+                {p.name}
+              </h1>
               <Badge tone={projectStatusTone[p.status]}>{projectStatusLabel[p.status]}</Badge>
             </div>
-            <p className="mt-1 text-sm text-muted">
-              {formatDate(p.startDate)} → {formatDate(p.targetDate)} · {p.taskCounts.done} of{' '}
-              {p.taskCounts.total} tasks done
-            </p>
-            {p.description ? <p className="mt-2 max-w-prose text-sm">{p.description}</p> : null}
+            {p.description ? (
+              <p className="mt-2 max-w-prose text-sm text-muted">{p.description}</p>
+            ) : null}
           </div>
           <div className="flex gap-2">
             {canWrite ? (
@@ -247,28 +274,36 @@ export function ProjectPage() {
             ) : null}
           </div>
         </div>
+        <dl className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-border pt-5 text-sm">
+          <div className="flex items-center gap-3">
+            <ProgressRing
+              value={p.taskCounts.total ? (p.taskCounts.done / p.taskCounts.total) * 100 : 0}
+              label="Tasks done"
+            />
+            <div>
+              <dt className="text-xs text-muted">Progress</dt>
+              <dd className="font-medium">
+                {p.taskCounts.done} of {p.taskCounts.total} tasks done
+              </dd>
+            </div>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Start</dt>
+            <dd className="font-medium">{formatDate(p.startDate)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Target</dt>
+            <dd className="font-medium">{formatDate(p.targetDate)}</dd>
+          </div>
+        </dl>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Project view"
-          className="flex gap-1 rounded-lg bg-canvas p-1"
-        >
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              role="tab"
-              type="button"
-              aria-selected={view === v.id}
-              onClick={() => setParams(v.id === 'board' ? {} : { view: v.id }, { replace: true })}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${view === v.id ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Tabs
+        label="Project view"
+        items={VIEWS}
+        value={view}
+        onChange={(id) => setParams(id === 'board' ? {} : { view: id }, { replace: true })}
+      />
 
       {canWrite && view !== 'activity' ? <QuickAddTask slug={slug} projectId={projectId} /> : null}
 
@@ -288,9 +323,11 @@ export function ProjectPage() {
       ) : tasks.isError ? (
         <Alert>{errorMessage(tasks.error)}</Alert>
       ) : tasks.data.length === 0 ? (
-        <p className="text-sm text-muted">
-          No tasks yet.{canWrite ? ' Add the first one above.' : ''}
-        </p>
+        <EmptyState title="No tasks yet">
+          {canWrite
+            ? 'Add the first one above. Tasks appear here, grouped by status.'
+            : 'Nothing has been planned in this project yet.'}
+        </EmptyState>
       ) : view === 'board' ? (
         <Board tasks={tasks.data} onOpen={(t) => setOpenTaskId(t.id)} />
       ) : (

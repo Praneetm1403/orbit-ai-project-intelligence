@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   MarkerType,
@@ -11,22 +12,41 @@ import {
   type Edge as FlowEdge,
   type Node,
   type NodeProps,
+  useNodesInitialized,
+  useReactFlow,
+  useStore,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { dependencyResponseSchema, layers, type GraphResponse, type Task } from '@orbit/shared';
-import { Alert, Spinner } from '../../components/ui';
+import { Alert, Spinner, StatusDot } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
-import { formatDate, taskStatusLabel } from './labels';
+import { formatDate, taskStatusLabel, taskStatusTone } from './labels';
 import { projectKeys, projectPath, useGraph } from './queries';
 
-const COLUMN_WIDTH = 260;
+const COLUMN_WIDTH = 250;
 const ROW_HEIGHT = 96;
+const FIT = { padding: 0.06, maxZoom: 1.1 } as const;
 
-const statusBorder: Record<Task['status'], string> = {
+/**
+ * Re-fits the view once the nodes have been measured and whenever the canvas changes size.
+ * React Flow's own `fitView` prop runs once, sometimes before the canvas has its final width,
+ * which left the graph small in a corner.
+ */
+function AutoFit() {
+  const { fitView } = useReactFlow();
+  const ready = useNodesInitialized();
+  const size = useStore((s) => `${s.width}x${s.height}`);
+  useEffect(() => {
+    if (ready) void fitView(FIT);
+  }, [ready, size, fitView]);
+  return null;
+}
+
+const statusStyle: Record<Task['status'], string> = {
   TODO: 'border-border',
-  IN_PROGRESS: 'border-accent',
-  BLOCKED: 'border-danger',
-  DONE: 'border-ok',
+  IN_PROGRESS: 'border-accent/70 shadow-[0_0_24px_-8px_var(--color-accent)]',
+  BLOCKED: 'border-danger/70 shadow-[0_0_24px_-8px_var(--color-danger)]',
+  DONE: 'border-ok/60',
 };
 
 type TaskNode = Node<{ task: Task }, 'task'>;
@@ -35,17 +55,20 @@ function TaskNodeView({ data }: NodeProps<TaskNode>) {
   const { task } = data;
   return (
     <div
-      className={`w-[220px] rounded-lg border-2 bg-surface px-3 py-2 text-left text-xs text-ink shadow-sm ${statusBorder[task.status]}`}
+      className={`w-[208px] cursor-pointer rounded-xl border bg-surface px-3.5 py-2.5 text-left text-xs text-ink transition-[border-color,box-shadow] duration-200 hover:border-accent ${statusStyle[task.status]}`}
     >
       <Handle type="target" position={Position.Left} />
       <div className="truncate text-sm font-medium">
-        {task.isMilestone ? '◆ ' : ''}
+        {task.isMilestone ? <span className="text-accent">◆ </span> : null}
         {task.title}
       </div>
-      <div className="mt-1 text-muted">
-        {taskStatusLabel[task.status]}
-        {task.dueDate ? ` · due ${formatDate(task.dueDate)}` : ''}
-        {task.estimatedDays === null ? ' · no estimate' : ` · ${task.estimatedDays}d`}
+      <div className="mt-1.5 flex items-center gap-1.5 text-muted">
+        <StatusDot tone={taskStatusTone[task.status]} />
+        <span className="truncate">
+          {taskStatusLabel[task.status]}
+          {task.dueDate ? ` · due ${formatDate(task.dueDate)}` : ''}
+          {task.estimatedDays === null ? ' · no estimate' : ` · ${task.estimatedDays}d`}
+        </span>
       </div>
       <Handle type="source" position={Position.Right} />
     </div>
@@ -81,8 +104,16 @@ function layout(graph: GraphResponse): { nodes: TaskNode[]; edges: FlowEdge[] } 
     id: d.id,
     source: d.predecessorId,
     target: d.successorId,
-    style: { stroke: 'var(--color-muted)', strokeWidth: 1.5 },
-    markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--color-muted)', width: 18, height: 18 },
+    style: {
+      stroke: 'color-mix(in oklab, var(--color-accent) 55%, var(--color-muted))',
+      strokeWidth: 1.5,
+    },
+    markerEnd: {
+      type: MarkerType.ArrowClosed,
+      color: 'color-mix(in oklab, var(--color-accent) 55%, var(--color-muted))',
+      width: 18,
+      height: 18,
+    },
   }));
   return { nodes, edges };
 }
@@ -139,7 +170,7 @@ export function GraphView({
           ? ' Drag from a task’s right edge to another task to link them; select an arrow and press Delete to remove it.'
           : ''}
       </p>
-      <div className="h-[560px] overflow-hidden rounded-xl border border-border bg-canvas">
+      <div className="glass h-[clamp(380px,65vh,620px)] animate-rise overflow-hidden rounded-2xl">
         <ReactFlow
           // Remount (and so re-fit the view) when tasks or links are added or removed.
           key={`${nodes.length}:${edges.length}`}
@@ -148,8 +179,11 @@ export function GraphView({
           nodeTypes={nodeTypes}
           colorMode="system"
           fitView
-          fitViewOptions={{ padding: 0.15 }}
+          fitViewOptions={FIT}
           minZoom={0.2}
+          // Let the mouse wheel scroll the page; zoom with pinch or the +/- buttons instead.
+          zoomOnScroll={false}
+          preventScrolling={false}
           nodesDraggable={false}
           nodesConnectable={canWrite}
           edgesFocusable={canWrite}
@@ -167,8 +201,14 @@ export function GraphView({
           onNodeClick={(_e, node) => onOpenTask(node.id)}
           proOptions={{ hideAttribution: false }}
         >
-          <Background />
-          <Controls showInteractive={false} />
+          <Background
+            variant={BackgroundVariant.Dots}
+            gap={22}
+            size={1.2}
+            color="color-mix(in oklab, var(--color-muted) 45%, transparent)"
+          />
+          <Controls showInteractive={false} fitViewOptions={FIT} />
+          <AutoFit />
         </ReactFlow>
       </div>
     </div>

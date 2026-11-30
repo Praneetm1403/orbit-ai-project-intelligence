@@ -40,10 +40,7 @@ export function SystemStatus() {
   });
 
   return (
-    <section
-      aria-labelledby="status-heading"
-      className="rounded-xl border border-border bg-surface p-6 shadow-sm"
-    >
+    <section aria-labelledby="status-heading" className="glass rounded-2xl p-6 shadow-sm">
       <div className="flex items-center justify-between">
         <h2 id="status-heading" className="text-base font-semibold">
           System status
@@ -52,7 +49,7 @@ export function SystemStatus() {
           type="button"
           onClick={() => void refetch()}
           disabled={isFetching}
-          className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-canvas focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+          className="rounded-lg border border-border px-3 py-1.5 text-sm transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
         >
           {isFetching ? 'Checking…' : 'Check again'}
         </button>

@@ -10,6 +10,7 @@ import {
 } from '@orbit/shared';
 import { ApiError, api, errorMessage } from '../../lib/api';
 import { Alert, Button, Card, Field } from '../../components/ui';
+import { Logo } from '../../components/Logo';
 import { meQueryKey, useMe } from '../auth/session';
 
 const workspaceResponse = z.object({ workspace: workspaceSummarySchema });
@@ -133,19 +134,21 @@ export function OnboardingPage() {
   const me = useMe();
   const existing = me.data?.workspaces ?? [];
   return (
-    <main className="mx-auto max-w-3xl px-4 py-16">
-      <p className="text-sm font-semibold tracking-wide text-accent">Orbit</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Set up a workspace</h1>
-      <p className="mt-1 text-muted">
+    <main className="mx-auto max-w-3xl animate-rise px-4 py-14 sm:py-20">
+      <Logo />
+      <h1 className="mt-10 text-4xl font-semibold tracking-tight">
+        Set up your <span className="text-nebula">workspace</span>
+      </h1>
+      <p className="mt-2 max-w-xl text-muted">
         A workspace holds your team’s projects. Create one, or join your team’s with an invite code.
       </p>
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
+      <div className="mt-10 grid gap-6 md:grid-cols-2">
         <Card>
-          <h2 className="mb-4 font-semibold">Create a workspace</h2>
+          <h2 className="mb-5 text-lg font-semibold">Create a workspace</h2>
           <CreateWorkspaceForm />
         </Card>
         <Card>
-          <h2 className="mb-4 font-semibold">Join with an invite code</h2>
+          <h2 className="mb-5 text-lg font-semibold">Join with an invite code</h2>
           <JoinWorkspaceForm />
         </Card>
       </div>

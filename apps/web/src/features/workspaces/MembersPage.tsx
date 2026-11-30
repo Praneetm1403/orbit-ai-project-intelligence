@@ -4,7 +4,16 @@ import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { can, memberSchema, ROLES, type Member, type Role } from '@orbit/shared';
 import { api, errorMessage } from '../../lib/api';
-import { Alert, Button, Card, RoleBadge, Spinner } from '../../components/ui';
+import {
+  Alert,
+  Avatar,
+  Button,
+  Card,
+  inputClass,
+  PageHeader,
+  RoleBadge,
+  Spinner,
+} from '../../components/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { meQueryKey, useMe } from '../auth/session';
 import { useMembers, useWorkspace, useWorkspaceSlug, workspaceQueryKey } from './useWorkspace';
@@ -35,7 +44,7 @@ function InviteCodePanel() {
         Anyone with this code can join as a Member. Share it privately; replace it if it leaks.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <code className="rounded-md border border-border bg-canvas px-3 py-2 font-mono text-sm">
+        <code className="rounded-lg border border-accent/30 bg-accent/10 px-3.5 py-2 font-mono text-sm tracking-wider text-ink">
           {code}
         </code>
         <Button
@@ -97,7 +106,8 @@ function MemberRow({
   });
 
   return (
-    <li className="flex flex-wrap items-center gap-3 py-3">
+    <li className="flex flex-wrap items-center gap-3 py-3.5">
+      <Avatar name={member.name} className="size-9 text-xs" />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">
           {member.name}{' '}
@@ -115,7 +125,7 @@ function MemberRow({
             value={member.role}
             disabled={changeRole.isPending}
             onChange={(e) => changeRole.mutate(e.target.value as Role)}
-            className="rounded-md border border-border bg-surface px-2 py-1.5 text-sm"
+            className={`${inputClass} w-auto py-1.5`}
           >
             {ROLES.map((r) => (
               <option key={r} value={r}>
@@ -167,13 +177,11 @@ export function MembersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Members</h1>
-        <p className="mt-1 text-muted">
-          Owners manage members and approve changes. Members edit projects. Viewers have read-only
-          access.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={workspace.name}
+        title="Members"
+        subtitle="Owners manage members and approve changes. Members edit projects. Viewers have read-only access."
+      />
 
       <InviteCodePanel />
 
@@ -183,7 +191,7 @@ export function MembersPage() {
         ) : members.isError ? (
           <Alert>{errorMessage(members.error)}</Alert>
         ) : (
-          <ul className="divide-y divide-border">
+          <ul className="-my-3.5 divide-y divide-border">
             {members.data.map((m) => (
               <MemberRow
                 key={m.userId}

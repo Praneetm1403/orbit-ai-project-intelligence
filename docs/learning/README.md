@@ -18,5 +18,6 @@ How to use them:
 | [M3](m3.md) | Projects and tasks: optimistic concurrency, activity log, locking    |
 | [M4](m4.md) | Dependency graph: **your assignment**, BFS and Kahn's algorithm      |
 | [M5](m5.md) | Risk engine: **your assignment**, the forward pass and critical path |
+| [M6](m6.md) | AI planner: **your assignment**, the validate-and-retry loop         |
 
 M1 (tooling and the HTTP shell) is covered in the README and `docs/architecture.md`.

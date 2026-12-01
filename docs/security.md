@@ -58,6 +58,32 @@ Describes what is implemented. Limitations are listed honestly at the end.
 - Errors return `{ code, message, requestId }`; stack traces and SQL never reach the client.
 - Personal data stored: name, email, password hash. Nothing else.
 
+## AI (M6)
+
+- **What leaves the server:** only the project brief the user typed, inside a fixed prompt.
+  No ids, names, emails, credentials or other workspace data. The planner page tells users
+  not to put personal or confidential details in a brief.
+- **Provider terms:** the Gemini API's free tier lets Google use prompts and responses to
+  improve its products. Use a paid key, or keep AI off (`AI_PROVIDER=off`), for confidential
+  projects.
+- **The key:** read from `GEMINI_API_KEY` only, sent in the `x-goog-api-key` header (never in
+  a URL, which could end up in logs), never logged (`*.apiKey` is redacted) and never printed
+  in a config error. It belongs in `apps/api/.env`, which git ignores.
+- **Untrusted output:** AI output is parsed and validated (schema, then meaning: unique keys,
+  links only between tasks in the plan, no loops). It only ever becomes a _draft_; a person
+  reviews it, and the server validates the accepted plan again. The model has no tools and
+  can't read or change data.
+- **Prompt injection:** the brief goes inside `<brief>` tags and the instructions say to treat
+  it as data. Even if a brief talks the model into odd output, the worst case is a strange
+  draft the user can discard.
+- **Logs without content:** `ai_requests` records provider, model, status, attempts, latency
+  and token counts, never prompt or reply text. Provider error bodies are never read into
+  errors or logs; only a safe code (`TIMEOUT`, `HTTP_429`, ...) is stored.
+- **Cost guard:** at most `AI_RATE_LIMIT_PER_HOUR` calls per workspace (default 30), counted
+  from `ai_requests`; each call is bounded by `AI_TIMEOUT_MS` (default 30 s) and 3 attempts.
+- **Access:** generating, reading, accepting and discarding drafts need `plan.generate`
+  (Owner or Member); drafts are visible only to their author, and other workspaces get 404.
+
 ## Database-level safeguards
 
 - Unique indexes: email, organization slug, invite code, (organization, user) membership, token hash.

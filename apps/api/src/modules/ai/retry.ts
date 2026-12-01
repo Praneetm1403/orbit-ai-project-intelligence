@@ -51,14 +51,75 @@ export type AttemptOutcome<T> =
  *
  * Tests: `npx vitest run src/modules/ai` in apps/api (the `generateWithRetries` block).
  */
-export function generateWithRetries<T>(opts: {
+export async function generateWithRetries<T>(opts: {
   call: (feedback: string[] | null) => Promise<GenerateJsonResult>;
   parse: (text: string) => ParseResult<T>;
   maxAttempts?: number;
 }): Promise<AttemptOutcome<T>> {
-  void opts;
-  void ProviderError;
-  return Promise.reject(
-    new Error('generateWithRetries is not implemented yet. See the instructions above it.'),
-  );
+
+  // Step 1: Initialize variables
+  const maxAttempts = opts.maxAttempts ?? 3;
+
+  let inputTokens = 0;
+  let outputTokens = 0;
+
+  let feedback: string[] | null = null;
+
+  // Step 2: Attempt generation and validation
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+
+    let reply: GenerateJsonResult;
+
+    // Step 3: Make the AI call
+    try {
+      reply = await opts.call(feedback);
+
+    } catch (err) {
+
+      // Identify the error
+      const errorCode =
+        err instanceof ProviderError ? err.code : 'UNKNOWN';
+
+      const status =
+        errorCode === 'TIMEOUT' ? 'TIMEOUT' : 'FAILED';
+
+      return {
+        status,
+        errorCode,
+        attempts: attempt,
+        inputTokens,
+        outputTokens,
+      };
+    }
+
+    // Step 4: Track token usage
+    inputTokens += reply.usage?.inputTokens ?? 0;
+    outputTokens += reply.usage?.outputTokens ?? 0;
+
+    // Step 5: Parse and validate the response
+    const parsed = opts.parse(reply.text);
+
+    // Step 6: Return if valid
+    if (parsed.ok) {
+      return {
+        status: 'SUCCEEDED',
+        value: parsed.value,
+        attempts: attempt,
+        inputTokens,
+        outputTokens,
+      };
+    }
+
+    // Step 7: Save validation issues for the next attempt
+    feedback = parsed.issues;
+  }
+
+  // Step 8: All attempts produced invalid output
+  return {
+    status: 'INVALID_OUTPUT',
+    issues: feedback ?? [],
+    attempts: maxAttempts,
+    inputTokens,
+    outputTokens,
+  };
 }

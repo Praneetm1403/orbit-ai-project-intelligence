@@ -292,9 +292,18 @@ _Created in M6_, with CHECKs that attempts are 1–10 and latency and token coun
 
 ## 5. Seed data
 
-`prisma/seed.ts` creates a demo org **"Acme Learning (demo)"** with an OWNER and a MEMBER
-account, and a project _"Subscription platform launch"_ with ~15 tasks:
-Authentication API → Payments integration → Release testing → Production launch (milestone),
-plus parallel branches (content CMS, marketing site) and one task with no estimate to show
-uncertainty. A second org, _"Globex (demo)"_, exists for the tenant-isolation demonstration.
-Dates are generated relative to the current day so the demo always looks realistic.
+`prisma/seed.ts` (`npm run db:seed`, add `-- --reset` to replace) creates, through the app's own
+services so validation applies and the activity log is written:
+
+- **"Acme Learning (demo)"** with an OWNER, a MEMBER and a VIEWER account.
+  - _Subscription platform launch_ (15 tasks): Product requirements and Authentication API
+    done; Payments integration (in progress, 18 days) drives the critical path through
+    Subscription billing rules → Release testing → Production launch (milestone), which lands
+    after the target date. Parallel branches (Content CMS → Marketing site, Security review,
+    checkout), a blocked task, an overdue task, and a task with no estimate.
+  - _Customer onboarding revamp_ (5 tasks), on track.
+- **"Globex (demo)"** with its own owner and project, for the tenant-isolation demonstration.
+
+Dates are relative to the current day so the demo always looks current. The script only touches
+the demo workspaces and accounts (`@acme.test`, `@globex.test`), and refuses to run against a
+production database without `--allow-production`. The README lists the accounts.

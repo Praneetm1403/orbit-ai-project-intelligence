@@ -77,10 +77,36 @@ In `.env.test`, set `NODE_ENV=test`, `LOG_LEVEL=silent`, and change the database
 
 ```bash
 npm run db:migrate   # apply migrations to orbit_dev
+npm run db:seed      # optional: demo workspaces, projects and accounts
 npm run dev          # API on :3000, web on http://localhost:5173
 ```
 
 Open http://localhost:5173. The status card should show the API and database as operational.
+
+### Demo data
+
+`npm run db:seed` creates two demo workspaces (re-run with `npm run db:seed -- --reset` to
+start fresh; it only ever touches the demo workspaces and accounts). Every account's password
+is `orbit-demo-password` (set `SEED_PASSWORD` to change it):
+
+| Account            | Role                                             |
+| ------------------ | ------------------------------------------------ |
+| `olivia@acme.test` | Owner of **Acme Learning (demo)**                |
+| `max@acme.test`    | Member                                           |
+| `vera@acme.test`   | Viewer (read-only)                               |
+| `gus@globex.test`  | Owner of **Globex (demo)**, a separate workspace |
+
+_Subscription platform launch_ is running late on purpose: Payments drives the critical path
+past the target date, and there's a blocked task, an overdue task and a missing estimate for
+the risk engine to find. _Customer onboarding revamp_ is on track, for contrast.
+
+### AI
+
+No key is needed: by default the API uses Orbit's **demo planner**, which builds a plan from
+keywords in the brief (an app, a website, an event, an office move, or a general project) and
+says so in the UI. To use Google Gemini's free tier instead, see
+[docs/learning/m6.md](docs/learning/m6.md#gemini-setup-when-you-want-real-plans). Never turn on
+billing for that Google project.
 
 ## Commands
 
@@ -92,6 +118,7 @@ Open http://localhost:5173. The status card should show the API and database as 
 | `npm run test:int`   | Migrate `orbit_test`, then run integration tests against it |
 | `npm run build`      | Production build of web and API                             |
 | `npm run db:migrate` | Create/apply migrations in development                      |
+| `npm run db:seed`    | Create the demo data (`-- --reset` to replace it)           |
 | `npm run db:studio`  | Browse the dev database in Prisma Studio                    |
 | `npm run format`     | Format all files with Prettier                              |
 

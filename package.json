@@ -21,7 +21,8 @@
     "test:int": "npm run test:int -w @orbit/api",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
     "db:migrate": "npm run db:migrate -w @orbit/api",
-    "db:studio": "npm run db:studio -w @orbit/api"
+    "db:studio": "npm run db:studio -w @orbit/api",
+    "db:seed": "npm run db:seed -w @orbit/api --"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

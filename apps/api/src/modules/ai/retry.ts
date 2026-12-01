@@ -21,7 +21,7 @@ export type AttemptOutcome<T> =
     };
 
 /**
- * YOUR M6 ASSIGNMENT (make it `async` when you write it). Asks the model, checks the answer, and asks again (telling it what was
+ * Asks the model, checks the answer, and asks again (telling it what was
  * wrong) if the answer is invalid. Every AI call in Orbit goes through this loop.
  *
  * - `opts.call(feedback)` makes one request. Pass `null` on the first attempt; on a retry,
@@ -56,7 +56,6 @@ export async function generateWithRetries<T>(opts: {
   parse: (text: string) => ParseResult<T>;
   maxAttempts?: number;
 }): Promise<AttemptOutcome<T>> {
-
   // Step 1: Initialize variables
   const maxAttempts = opts.maxAttempts ?? 3;
 
@@ -67,21 +66,16 @@ export async function generateWithRetries<T>(opts: {
 
   // Step 2: Attempt generation and validation
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-
     let reply: GenerateJsonResult;
 
     // Step 3: Make the AI call
     try {
       reply = await opts.call(feedback);
-
     } catch (err) {
-
       // Identify the error
-      const errorCode =
-        err instanceof ProviderError ? err.code : 'UNKNOWN';
+      const errorCode = err instanceof ProviderError ? err.code : 'UNKNOWN';
 
-      const status =
-        errorCode === 'TIMEOUT' ? 'TIMEOUT' : 'FAILED';
+      const status = errorCode === 'TIMEOUT' ? 'TIMEOUT' : 'FAILED';
 
       return {
         status,

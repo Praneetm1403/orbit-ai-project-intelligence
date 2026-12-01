@@ -2,7 +2,8 @@
 // Tables and columns are snake_case in PostgreSQL (@@map / @map); camelCase in TypeScript.
 //
 // Identity (M1–M2): users, sessions, organizations, memberships.
-// Work (M3–M4): projects, tasks, task_dependencies, activity_events. Later milestones add more through new migrations.
+// Work (M3–M4): projects, tasks, task_dependencies, activity_events.
+// AI (M6): ai_requests, plan_drafts. Later milestones add more through new migrations.
 // CHECK constraints live in raw SQL migrations (Prisma's schema language can't express them).
 
 generator client {
@@ -38,6 +39,8 @@ model User {
   tasksAssigned    Task[]           @relation("TaskAssignee")
   dependencies     TaskDependency[]
   activityAuthored ActivityEvent[]
+  aiRequests       AiRequest[]
+  planDrafts       PlanDraft[]
 
   @@map("users")
 }
@@ -67,6 +70,8 @@ model Organization {
   memberships Membership[]
   projects    Project[]
   activity    ActivityEvent[]
+  aiRequests  AiRequest[]
+  planDrafts  PlanDraft[]
 
   @@map("organizations")
 }
@@ -134,6 +139,7 @@ model Project {
   tasks        Task[]
   dependencies TaskDependency[]
   activity     ActivityEvent[]
+  planDrafts   PlanDraft[]
 
   /// Exists only so tasks can reference (id, organization_id) together (ADR-0006).
   @@unique([id, organizationId])
@@ -232,4 +238,83 @@ model ActivityEvent {
   @@index([projectId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)])
   @@map("activity_events")
+}
+
+// --- AI (M6) ---------------------------------------------------------------------------
+
+enum AiRequestKind {
+  PLAN
+  EXPLAIN_RISK
+  SUGGEST_PROPOSAL
+
+  @@map("ai_request_kind")
+}
+
+enum AiRequestStatus {
+  SUCCEEDED
+  FAILED
+  TIMEOUT
+  INVALID_OUTPUT
+
+  @@map("ai_request_status")
+}
+
+/// One row per AI call: who, which provider, how it went, how long it took.
+/// Deliberately stores no prompt or response text (docs/security.md).
+model AiRequest {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  userId         String          @map("user_id") @db.Uuid
+  kind           AiRequestKind
+  provider       String
+  model          String
+  status         AiRequestStatus
+  attempts       Int
+  latencyMs      Int             @map("latency_ms")
+  inputTokens    Int?            @map("input_tokens")
+  outputTokens   Int?            @map("output_tokens")
+  /// A safe code such as "TIMEOUT" or "HTTP_429"; never the provider's message body.
+  errorCode      String?         @map("error_code")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  planDrafts   PlanDraft[]
+
+  /// Recent calls per workspace: the AI rate limit counts these.
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@map("ai_requests")
+}
+
+enum PlanDraftStatus {
+  DRAFT
+  ACCEPTED
+  DISCARDED
+
+  @@map("plan_draft_status")
+}
+
+/// A generated plan awaiting review. Nothing becomes project data until it's accepted.
+model PlanDraft {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  createdById    String          @map("created_by_id") @db.Uuid
+  brief          String
+  /// The validated plan as generated (tasks keyed by plan-local `key`).
+  plan           Json
+  status         PlanDraftStatus @default(DRAFT)
+  /// Set on accept; SET NULL if that project is deleted later.
+  projectId      String?         @map("project_id") @db.Uuid
+  provider       String
+  aiRequestId    String?         @map("ai_request_id") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  acceptedAt     DateTime?       @map("accepted_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  aiRequest    AiRequest?   @relation(fields: [aiRequestId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdById, createdAt(sort: Desc)])
+  @@map("plan_drafts")
 }

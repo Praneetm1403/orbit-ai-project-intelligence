@@ -14,6 +14,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     sessionTtlMs: 60 * 60 * 1000,
     authRateLimit: { windowMs: 60_000, max: 10_000 },
     secureCookies: false,
+    ai: { provider: 'mock', timeoutMs: 5_000, ratePerHour: 1_000 },
     ...overrides,
   };
 }

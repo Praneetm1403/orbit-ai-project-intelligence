@@ -20,6 +20,12 @@ const ProjectPage = lazy(() =>
 const MembersPage = lazy(() =>
   import('./features/workspaces/MembersPage').then((m) => ({ default: m.MembersPage })),
 );
+const PlannerPage = lazy(() =>
+  import('./features/planner/PlannerPage').then((m) => ({ default: m.PlannerPage })),
+);
+const PlanReviewPage = lazy(() =>
+  import('./features/planner/PlanReviewPage').then((m) => ({ default: m.PlanReviewPage })),
+);
 const OnboardingPage = lazy(() =>
   import('./features/workspaces/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
 );
@@ -94,6 +100,22 @@ export function App() {
           element={
             <Loading label="Loading project">
               <ProjectPage />
+            </Loading>
+          }
+        />
+        <Route
+          path="plan"
+          element={
+            <Loading label="Loading the planner">
+              <PlannerPage />
+            </Loading>
+          }
+        />
+        <Route
+          path="plan/:draftId"
+          element={
+            <Loading label="Loading the plan">
+              <PlanReviewPage />
             </Loading>
           }
         />

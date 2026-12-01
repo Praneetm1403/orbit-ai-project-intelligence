@@ -10,3 +10,4 @@ export * from './activity';
 export * from './graph';
 export * from './dependencies';
 export * from './risks';
+export * from './planner';

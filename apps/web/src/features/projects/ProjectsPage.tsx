@@ -5,6 +5,7 @@ import {
   Alert,
   Badge,
   Button,
+  buttonClass,
   EmptyState,
   PageHeader,
   ProgressRing,
@@ -15,6 +16,7 @@ import { useWorkspace, useWorkspaceSlug } from '../workspaces/useWorkspace';
 import { formatDate, projectStatusLabel, projectStatusTone } from './labels';
 import { ProjectFormModal } from './ProjectFormModal';
 import { useProjects } from './queries';
+import { useAiStatus } from '../planner/queries';
 
 /** Workspace home: every project, with progress. */
 export function ProjectsPage() {
@@ -23,9 +25,22 @@ export function ProjectsPage() {
   const { data: workspace } = useWorkspace();
   const projects = useProjects(slug);
   const [creating, setCreating] = useState(false);
+  const ai = useAiStatus(slug);
 
   if (!workspace) return null;
   const canWrite = can(workspace.role, 'project.write');
+  const canPlan = can(workspace.role, 'plan.generate') && ai.data?.enabled === true;
+  const planButton = canPlan ? (
+    <Link to="plan" className={buttonClass('secondary')}>
+      <svg viewBox="0 0 16 16" className="size-4 text-accent-2" aria-hidden="true">
+        <path
+          d="M8 1.5l1.6 4.2 4.4.3-3.4 2.8 1.1 4.3L8 10.7l-3.7 2.4 1.1-4.3L2 6l4.4-.3z"
+          fill="currentColor"
+        />
+      </svg>
+      Plan with AI
+    </Link>
+  ) : null;
 
   return (
     <div>
@@ -35,12 +50,15 @@ export function ProjectsPage() {
         subtitle="Everything in motion in this workspace."
         actions={
           canWrite ? (
-            <Button onClick={() => setCreating(true)}>
-              <span aria-hidden className="text-base leading-none">
-                +
-              </span>
-              New project
-            </Button>
+            <>
+              {planButton}
+              <Button onClick={() => setCreating(true)}>
+                <span aria-hidden className="text-base leading-none">
+                  +
+                </span>
+                New project
+              </Button>
+            </>
           ) : null
         }
       />
@@ -54,11 +72,18 @@ export function ProjectsPage() {
           <EmptyState
             title="No projects yet"
             action={
-              canWrite ? <Button onClick={() => setCreating(true)}>Create a project</Button> : null
+              canWrite ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {planButton}
+                  <Button onClick={() => setCreating(true)}>Create a project</Button>
+                </div>
+              ) : null
             }
           >
             {canWrite
-              ? 'Create a project, then add its tasks and how they depend on each other.'
+              ? canPlan
+                ? 'Describe a project and let AI draft the tasks, or create one and add tasks yourself.'
+                : 'Create a project, then add its tasks and how they depend on each other.'
               : 'Nothing here yet. You have read-only access to this workspace.'}
           </EmptyState>
         ) : (

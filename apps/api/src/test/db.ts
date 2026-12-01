@@ -3,6 +3,7 @@ import type { Config } from '../config/env';
 import { createApp } from '../app';
 import { loadConfig } from '../config/env';
 import { createDb } from '../lib/db';
+import type { LlmProvider } from '../modules/ai/provider';
 import { testConfig, testLogger } from './helpers';
 
 /**
@@ -21,8 +22,8 @@ export async function resetDb(): Promise<void> {
   await db.$executeRaw`TRUNCATE users, organizations RESTART IDENTITY CASCADE`;
 }
 
-export function makeApp(overrides: Partial<Config> = {}) {
-  return createApp({ config: testConfig(overrides), db, logger: testLogger });
+export function makeApp(overrides: Partial<Config> = {}, aiProvider?: LlmProvider | null) {
+  return createApp({ config: testConfig(overrides), db, logger: testLogger, aiProvider });
 }
 
 export const PASSWORD = 'correct horse battery staple';

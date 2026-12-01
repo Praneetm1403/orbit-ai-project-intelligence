@@ -5,20 +5,49 @@ import { z } from 'zod';
  * A missing or malformed value stops the process immediately with a clear message,
  * instead of failing later in the middle of a request.
  */
-const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  DATABASE_URL: z
-    .string()
-    .min(1, 'DATABASE_URL is required')
-    .refine((v) => v.startsWith('postgresql://') || v.startsWith('postgres://'), {
-      message: 'DATABASE_URL must be a postgresql:// connection string',
-    }),
-  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
-  /** Max auth attempts (register, login, join) per client IP per 15-minute window. */
-  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
-});
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    DATABASE_URL: z
+      .string()
+      .min(1, 'DATABASE_URL is required')
+      .refine((v) => v.startsWith('postgresql://') || v.startsWith('postgres://'), {
+        message: 'DATABASE_URL must be a postgresql:// connection string',
+      }),
+    SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+    /** Max auth attempts (register, login, join) per client IP per 15-minute window. */
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
+    /**
+     * Which AI provider to use (docs/architecture.md §8):
+     * - mock: a built-in demo planner, no network, no key (default outside production);
+     * - gemini: Google Gemini, needs GEMINI_API_KEY;
+     * - off: AI features are hidden; everything else works (default in production).
+     */
+    AI_PROVIDER: z.enum(['mock', 'gemini', 'off']).optional(),
+    GEMINI_API_KEY: z.string().trim().optional(),
+    /** A stable model code from https://ai.google.dev/gemini-api/docs/models */
+    GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.6-flash'),
+    AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(30_000),
+    /** Max AI calls per workspace per hour (counted from ai_requests). */
+    AI_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(30),
+  })
+  .refine((e) => e.AI_PROVIDER !== 'gemini' || Boolean(e.GEMINI_API_KEY), {
+    message: 'GEMINI_API_KEY is required when AI_PROVIDER is gemini',
+    path: ['GEMINI_API_KEY'],
+  });
+
+export type AiConfig =
+  | { provider: 'off' | 'mock'; timeoutMs: number; ratePerHour: number }
+  | {
+      provider: 'gemini';
+      timeoutMs: number;
+      ratePerHour: number;
+      gemini: { apiKey: string; model: string };
+    };
 
 export type Config = {
   nodeEnv: 'development' | 'test' | 'production';
@@ -29,6 +58,7 @@ export type Config = {
   authRateLimit: { windowMs: number; max: number };
   /** Cookies get the Secure flag (HTTPS only) in production. */
   secureCookies: boolean;
+  ai: AiConfig;
 };
 
 export class ConfigError extends Error {
@@ -55,5 +85,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionTtlMs: e.SESSION_TTL_DAYS * 24 * 60 * 60 * 1000,
     authRateLimit: { windowMs: 15 * 60 * 1000, max: e.AUTH_RATE_LIMIT_MAX },
     secureCookies: e.NODE_ENV === 'production',
+    ai: aiConfig(e),
   };
+}
+
+function aiConfig(e: z.infer<typeof envSchema>): AiConfig {
+  const provider = e.AI_PROVIDER ?? (e.NODE_ENV === 'production' ? 'off' : 'mock');
+  const common = { timeoutMs: e.AI_TIMEOUT_MS, ratePerHour: e.AI_RATE_LIMIT_PER_HOUR };
+  if (provider !== 'gemini') return { provider, ...common };
+  // The refine above guarantees the key is present for gemini.
+  return { provider, ...common, gemini: { apiKey: e.GEMINI_API_KEY ?? '', model: e.GEMINI_MODEL } };
 }

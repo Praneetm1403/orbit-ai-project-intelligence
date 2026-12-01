@@ -28,7 +28,9 @@ Every error has one shape:
 | 409    | `EMAIL_TAKEN`, `SLUG_TAKEN`, `ALREADY_MEMBER`, `LAST_OWNER`, `VERSION_CONFLICT`, `DEPENDENCY_EXISTS`, `DEPENDENCY_CYCLE`, `CONFLICT` |
 | 413    | `PAYLOAD_TOO_LARGE` (bodies over 100 kB)                                                                                             |
 | 415    | `UNSUPPORTED_MEDIA_TYPE` (mutating bodies must be JSON)                                                                              |
-| 429    | `RATE_LIMITED`                                                                                                                       |
+| 429    | `RATE_LIMITED` (sign-in attempts per IP; AI calls per workspace per hour)                                                            |
+| 502    | `AI_INVALID_OUTPUT` (the AI answered 3 times, never validly; nothing saved)                                                          |
+| 503    | `AI_UNAVAILABLE` (AI off, provider down or out of quota, or a timeout; nothing saved)                                                |
 | 503    | `DATABASE_UNAVAILABLE`                                                                                                               |
 | 500    | `INTERNAL_ERROR`                                                                                                                     |
 
@@ -169,3 +171,28 @@ local date (`YYYY-MM-DD`); it must be within one day of the server's UTC date, e
 slackDays, onCriticalPath }`; dates are null when they can't be known.
 
 Rules and the model: [risk-engine.md](risk-engine.md). Schemas: `packages/shared/src/risks.ts`.
+
+## AI planner (M6)
+
+Under `/orgs/:orgSlug`. Drafts belong to the member who generated them: anyone else gets 404.
+
+| Method | Path                 | Permission       | Body                                         | Success                                         |
+| ------ | -------------------- | ---------------- | -------------------------------------------- | ----------------------------------------------- |
+| GET    | `/ai`                | `workspace.read` | –                                            | `200 { ai: { enabled, provider, isDemo } }`     |
+| POST   | `/plans`             | `plan.generate`  | `{ brief }` (20–4,000 characters)            | `201 { draft }`                                 |
+| GET    | `/plans/:id`         | `plan.generate`  | –                                            | `200 { draft }`                                 |
+| POST   | `/plans/:id/accept`  | `plan.generate`  | `{ plan, status?, startDate?, targetDate? }` | `201 { project }`, or `200` if already accepted |
+| POST   | `/plans/:id/discard` | `plan.generate`  | –                                            | `200 { draft }`                                 |
+
+- A `plan` is `{ projectName, description, tasks: [{ key, title, description, estimatedDays,
+isMilestone, priority }], dependencies: [{ before, after }], assumptions }`. Tasks are
+  referred to by plan-local keys (`t1`, `t2`, ...) because they don't exist yet. Up to 50 tasks
+  and 200 links.
+- Generating never creates project data. Accepting re-validates the (possibly edited) plan
+  (`400 VALIDATION_ERROR` with `plan.*` paths, e.g. a loop) and creates the project, its tasks
+  and links in one transaction. Accepting twice returns the same project (`200`), never a
+  second one. A discarded draft can't be accepted (`409 CONFLICT`).
+- `POST /plans` can also return `429 RATE_LIMITED`, `502 AI_INVALID_OUTPUT` or
+  `503 AI_UNAVAILABLE`.
+
+Schemas: `packages/shared/src/planner.ts`.

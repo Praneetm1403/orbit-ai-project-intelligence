@@ -246,6 +246,12 @@ Only these fields are changeable through proposals — an allow-list, not arbitr
 Accept is idempotent: `UPDATE ... SET status='ACCEPTED' WHERE id=? AND status='DRAFT'` inside the
 transaction that creates the project.
 
+_Created in M6._ Also stores `provider` (which provider wrote it). Raw SQL adds a composite FK
+`(project_id, organization_id) → projects(id, organization_id)` with `ON DELETE SET NULL
+(project_id)` (PostgreSQL 15+), so an accepted draft can only point at a project in its own
+workspace; `char_length(brief) BETWEEN 20 AND 4000`; and `accepted_at` set exactly when the
+status is `ACCEPTED`. Index `(organization_id, created_by_id, created_at DESC)`.
+
 ### ai_requests (call log — no content)
 
 | Column                      | Type                                                    | Notes                                 |
@@ -263,6 +269,7 @@ transaction that creates the project.
 | created_at                  | timestamptz                                             |                                       |
 
 Index `(organization_id, created_at DESC)` — also used for per-org AI rate limiting.
+_Created in M6_, with CHECKs that attempts are 1–10 and latency and token counts aren't negative.
 
 ## 3. Deletion behaviour summary
 

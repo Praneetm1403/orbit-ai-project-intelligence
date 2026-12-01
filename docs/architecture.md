@@ -185,8 +185,10 @@ interface LlmProvider {
 }
 ```
 
-Adapters: `MockProvider` (deterministic fixtures, used by all automated tests), `GeminiProvider`
-first, Claude/OpenAI later. Chosen by `AI_PROVIDER` env var. Only `modules/ai` imports an SDK.
+Adapters: `MockProvider` (deterministic fixtures, used by all automated tests, and a demo planner
+when no key is set), `GeminiProvider` (REST `generateContent` through `fetch`, no SDK, with JSON
+mode and our JSON Schema), Claude/OpenAI later. Chosen by `AI_PROVIDER` (`mock` | `gemini` |
+`off`; default `mock`, or `off` in production). Only `modules/ai` talks to a provider. _Built in M6._
 
 Pipeline for every AI call:
 
@@ -194,7 +196,10 @@ Pipeline for every AI call:
 2. Call provider with timeout (default 30 s).
 3. `JSON.parse` + Zod validate. Then **semantic validation** (e.g. plan dependencies refer to
    plan-local task keys and form a DAG; explanations only cite task IDs present in the evidence).
-4. On invalid output: retry up to 2 more times, then fail with `AI_INVALID_OUTPUT`.
+4. On invalid output: retry up to 2 more times, telling the model what was wrong, then fail with
+   `AI_INVALID_OUTPUT`. A timeout or provider error is **not** retried (`AI_UNAVAILABLE`):
+   waiting another 30 s for the same failure, or spending quota, helps nobody. Before calling,
+   a per-workspace hourly limit is checked by counting `ai_requests` rows.
 5. Log an `ai_requests` row: provider, model, status, attempts, latency, token counts — **no prompt or response text**.
 
 The LLM never receives credentials, never produces SQL, and never mutates data. Its output becomes

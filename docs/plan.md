@@ -58,18 +58,18 @@ the M9 week absorbs some of it.
 
 ## Risk register
 
-| #   | Risk                                                         | Likelihood | Impact   | Mitigation                                                                                                               |
-| --- | ------------------------------------------------------------ | ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| R1  | Scope creep (P1 features, polish) delays core                | High       | High     | P0 only until M8; stretch goals listed separately                                                                        |
-| R2  | Owner can't explain generated code in interviews             | Medium     | High     | Explain-it checklist per milestone; owner writes the graph engine                                                        |
-| R3  | Gemini free tier rate limits / quota changes / output quirks | Medium     | Medium   | Provider interface + MockProvider; bounded retries; demo has deterministic fallback; check current free-tier terms at M6 |
-| R4  | AI produces invalid or hallucinated references               | High       | Medium   | Zod + semantic validation; cite only IDs present in evidence; never persist without review                               |
-| R5  | Cross-tenant data leak                                       | Low        | Critical | Scoped repos + composite FKs + two-org integration tests on every resource                                               |
-| R6  | Concurrency bugs (double apply, cycle races, lost updates)   | Medium     | High     | Row locks, versions, conditional updates; dedicated concurrent tests                                                     |
-| R7  | Free-tier hosting cold starts / limits hurt the live demo    | Medium     | Medium   | Warm the service before demos; record video locally as backup                                                            |
-| R8  | Windows-only quirks break CI on Linux                        | Medium     | Low      | `.gitattributes` LF normalization; CI from M1 catches it early                                                           |
-| R9  | Prisma limitations (composite FKs, CHECK constraints)        | Medium     | Low      | Raw SQL in migrations where Prisma can't express a constraint                                                            |
-| R10 | Availability drops below 10 h/week                           | Medium     | Medium   | Milestones are independently mergeable; the plan stretches without breaking                                              |
+| #   | Risk                                                         | Likelihood | Impact   | Mitigation                                                                                                                                                                         |
+| --- | ------------------------------------------------------------ | ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | Scope creep (P1 features, polish) delays core                | High       | High     | P0 only until M8; stretch goals listed separately                                                                                                                                  |
+| R2  | Owner can't explain generated code in interviews             | Medium     | High     | Explain-it checklist per milestone; owner writes the graph engine                                                                                                                  |
+| R3  | Gemini free tier rate limits / quota changes / output quirks | Medium     | Medium   | Provider interface + MockProvider; bounded retries; demo has deterministic fallback; checked at M6: quotas are small and vary by model, so the model is a setting (`GEMINI_MODEL`) |
+| R4  | AI produces invalid or hallucinated references               | High       | Medium   | Zod + semantic validation; cite only IDs present in evidence; never persist without review                                                                                         |
+| R5  | Cross-tenant data leak                                       | Low        | Critical | Scoped repos + composite FKs + two-org integration tests on every resource                                                                                                         |
+| R6  | Concurrency bugs (double apply, cycle races, lost updates)   | Medium     | High     | Row locks, versions, conditional updates; dedicated concurrent tests                                                                                                               |
+| R7  | Free-tier hosting cold starts / limits hurt the live demo    | Medium     | Medium   | Warm the service before demos; record video locally as backup                                                                                                                      |
+| R8  | Windows-only quirks break CI on Linux                        | Medium     | Low      | `.gitattributes` LF normalization; CI from M1 catches it early                                                                                                                     |
+| R9  | Prisma limitations (composite FKs, CHECK constraints)        | Medium     | Low      | Raw SQL in migrations where Prisma can't express a constraint                                                                                                                      |
+| R10 | Availability drops below 10 h/week                           | Medium     | Medium   | Milestones are independently mergeable; the plan stretches without breaking                                                                                                        |
 
 ## Known limitations (accepted for MVP)
 

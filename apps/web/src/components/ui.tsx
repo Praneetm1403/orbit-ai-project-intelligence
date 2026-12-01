@@ -25,19 +25,18 @@ const variants: Record<ButtonVariant, string> = {
   ghost: 'text-muted hover:bg-surface-2 hover:text-ink',
 };
 
+/** Button styling, also for links that look like buttons (a <button> inside an <a> is invalid). */
+export function buttonClass(variant: ButtonVariant = 'primary', className = ''): string {
+  return `inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-[background-color,border-color,box-shadow,filter,color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-50 ${variants[variant]} ${className}`;
+}
+
 export function Button({
   variant = 'primary',
   className = '',
   type = 'button',
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
-  return (
-    <button
-      type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-[background-color,border-color,box-shadow,filter,color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-50 ${variants[variant]} ${className}`}
-      {...props}
-    />
-  );
+  return <button type={type} className={buttonClass(variant, className)} {...props} />;
 }
 
 /** Shared look for text inputs, selects and text areas (also used by inline controls). */

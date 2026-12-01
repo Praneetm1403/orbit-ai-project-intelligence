@@ -93,8 +93,24 @@ are in `docs/risk-engine.md`.
 `forwardPass` is written by the project owner as a learning exercise (`docs/learning/m5.md`);
 until it is, most engine tests and the risk integration tests fail.
 
-Totals after M5 (with `forwardPass` implemented): **103 unit/component tests (31 engine,
-38 shared, 21 API, 13 web), 80 integration tests.**
+Totals after M5: 103 unit/component tests, 80 integration tests.
+
+## What M6 tests cover
+
+| File                                      | Tests | Highlights                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/planner.test.ts`                  | 11    | Semantic plan checks: duplicate keys, milestones with a duration, links to tasks that don't exist, self-links, duplicate links, loops (named by task title), every problem reported at once; brief and accept schemas                                                                                                                                                                                                                                    |
+| `api/modules/ai/ai.test.ts`               | 13    | Retry loop (first answer valid; retries with feedback and summed tokens; gives up after 3; never retries a timeout or provider failure); shape-then-meaning parser; mock provider; JSON Schema matches the Zod schema; Gemini adapter: key in a header not the URL, JSON mode, safe error codes that never include the response body, timeout                                                                                                            |
+| `api/modules/planner/planner.int.test.ts` | 12    | Real database: draft created with no project data; call logged without text; accept creates project, tasks and links in plan order and the engine forecasts it; two simultaneous accepts create one project; edited plan re-validated; invalid output retried then succeeds; 502 after 3 bad answers; 503 on timeout without retry; AI off; per-workspace hourly limit; drafts private to their author and workspace; discarded drafts can't be accepted |
+| `web/features/planner/*.test.tsx`         | 7     | Live forecast and critical path while editing; "can't forecast" without an estimate; a loop named and accept disabled; accept sends the edited plan and dates; brief kept after a failure; demo and AI-off states                                                                                                                                                                                                                                        |
+
+Every AI test uses the mock provider or a stubbed `fetch`; no test calls a real AI service.
+
+`generateWithRetries` is written by the project owner as a learning exercise
+(`docs/learning/m6.md`); until it is, the retry tests and most planner tests fail.
+
+Totals after M6 (with `generateWithRetries` implemented): **136 unit/component tests (31
+engine, 49 shared, 36 API, 20 web), 92 integration tests.**
 
 ## Mocking policy
 

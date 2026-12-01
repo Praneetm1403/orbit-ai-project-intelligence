@@ -8,7 +8,7 @@ plans, and requires human approval before any recommended change is applied.
 
 ## Status
 
-**M5: Risk engine.** What exists today:
+**M6: AI planner.** What exists today:
 
 - **Projects:** create, edit, and delete (OWNER only), with status, start and target dates, and
   progress (tasks done / total).
@@ -22,6 +22,11 @@ plans, and requires human approval before any recommended change is applied.
   path, and flags overdue, blocked and projected-late work, knock-on effects and missing
   estimates, each with its evidence and how certain it is. Missing estimates are reported as
   uncertainty, never filled with invented numbers.
+- **AI planner:** describe a project in a few sentences and get a draft plan: tasks,
+  estimates, milestones and what waits for what. Review and edit it with a live forecast,
+  then accept it to create the project in one step. AI output is checked twice (shape, then
+  meaning: no loops, no made-up tasks) and retried at most twice; nothing is saved until you
+  accept. Works with Google Gemini, or a built-in demo planner when no key is set.
 - **Activity log:** every change is written in the same database transaction as the change
   itself, recording who changed which field from what to what.
 - **Accounts and workspaces (M2):** sign-in; workspaces with Owner / Member / Viewer roles;
@@ -29,7 +34,7 @@ plans, and requires human approval before any recommended change is applied.
 - **Foundation (M1):** npm-workspaces monorepo, validated config, structured logs, a
   consistent error format, health checks, and CI.
 
-AI planning and explanations are next (M6). See [`docs/plan.md`](docs/plan.md).
+AI risk explanations and change proposals are next (M7). See [`docs/plan.md`](docs/plan.md).
 
 ## Prerequisites
 

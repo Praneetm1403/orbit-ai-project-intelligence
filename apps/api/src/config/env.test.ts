@@ -14,7 +14,32 @@ describe('loadConfig', () => {
       sessionTtlMs: 7 * 24 * 60 * 60 * 1000,
       authRateLimit: { windowMs: 15 * 60 * 1000, max: 20 },
       secureCookies: false,
+      ai: { provider: 'mock', timeoutMs: 30_000, ratePerHour: 30 },
     });
+  });
+
+  it('turns AI off by default in production, and requires a key for Gemini', () => {
+    expect(loadConfig({ ...validEnv, NODE_ENV: 'production' }).ai.provider).toBe('off');
+    expect(() => loadConfig({ ...validEnv, AI_PROVIDER: 'gemini' })).toThrow(/GEMINI_API_KEY/);
+    const ai = loadConfig({ ...validEnv, AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' }).ai;
+    expect(ai).toMatchObject({
+      provider: 'gemini',
+      gemini: { apiKey: 'k', model: 'gemini-3.6-flash' },
+    });
+  });
+
+  it('never includes the Gemini key in an error message', () => {
+    try {
+      loadConfig({
+        ...validEnv,
+        AI_PROVIDER: 'gemini',
+        GEMINI_API_KEY: 'secret-key',
+        AI_TIMEOUT_MS: '5',
+      });
+      expect.fail('expected loadConfig to throw');
+    } catch (err) {
+      expect(String(err)).not.toContain('secret-key');
+    }
   });
 
   it('enables secure cookies only in production', () => {

@@ -182,7 +182,8 @@ export function PlannerPage() {
               <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
                 {ai.data?.isDemo ? (
                   <p className="mr-auto text-xs text-muted">
-                    No AI provider is connected, so the demo planner returns a general template.
+                    No AI provider is connected, so the demo planner builds the plan from keywords
+                    in your brief.
                   </p>
                 ) : null}
                 <Button type="submit" disabled={tooShort}>

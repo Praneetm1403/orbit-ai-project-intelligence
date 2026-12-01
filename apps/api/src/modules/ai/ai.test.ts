@@ -109,7 +109,7 @@ describe('mock provider', () => {
     const plan = planSchema.parse(JSON.parse(text));
     expect(validatePlan(plan)).toEqual([]);
     expect(plan.projectName).toBe('Build a coffee ordering app for our three');
-    expect(plan.assumptions[0]).toMatch(/template/);
+    expect(plan.assumptions[0]).toContain('demo planner (no AI model)');
   });
 
   it('plays a script before falling back to the template', async () => {

@@ -24,7 +24,7 @@ describe('loadConfig', () => {
     const ai = loadConfig({ ...validEnv, AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' }).ai;
     expect(ai).toMatchObject({
       provider: 'gemini',
-      gemini: { apiKey: 'k', model: 'gemini-3.6-flash' },
+      gemini: { apiKey: 'k', model: 'gemini-3.5-flash-lite' },
     });
   });
 

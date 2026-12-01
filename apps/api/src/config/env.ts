@@ -29,8 +29,13 @@ const envSchema = z
      */
     AI_PROVIDER: z.enum(['mock', 'gemini', 'off']).optional(),
     GEMINI_API_KEY: z.string().trim().optional(),
-    /** A stable model code from https://ai.google.dev/gemini-api/docs/models */
-    GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.6-flash'),
+    /**
+     * A model code from https://ai.google.dev/gemini-api/docs/models. Exactly this model is
+     * called; there is no fallback to another one. Checked on a free-tier key (Dec 2026):
+     * gemini-3.5-flash-lite answered in about 6 s for a plan; gemini-3.6-flash hung, and
+     * gemini-3.8-flash was refused for high demand.
+     */
+    GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
     AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(30_000),
     /** Max AI calls per workspace per hour (counted from ai_requests). */
     AI_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(30),

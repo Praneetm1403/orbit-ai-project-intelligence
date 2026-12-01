@@ -8,12 +8,16 @@ import { authenticate } from './middleware/auth';
 import { apiNotFound, errorHandler } from './middleware/error-handler';
 import { requestLogger } from './middleware/request-logger';
 import { requireJsonBody } from './middleware/security';
+import { createAiService } from './modules/ai/ai.service';
+import type { LlmProvider } from './modules/ai/provider';
 import { authRouter } from './modules/auth/auth.routes';
 import { createAuthService } from './modules/auth/auth.service';
 import { healthRouter } from './modules/health/health.routes';
 import { orgsRouter } from './modules/orgs/orgs.routes';
 import { createDependenciesService } from './modules/dependencies/dependencies.service';
 import { createOrgsService } from './modules/orgs/orgs.service';
+import { plannerRouter } from './modules/planner/planner.routes';
+import { createPlannerService } from './modules/planner/planner.service';
 import { projectsRouter } from './modules/projects/projects.routes';
 import { createProjectsService } from './modules/projects/projects.service';
 import { createRisksService } from './modules/risks/risks.service';
@@ -23,6 +27,8 @@ export type AppDeps = {
   config: Config;
   db: Db;
   logger: Logger;
+  /** Overrides the provider chosen by config (tests pass a scripted mock). */
+  aiProvider?: LlmProvider | null;
 };
 
 /**
@@ -38,7 +44,7 @@ export type AppDeps = {
  *   → authenticate (reads session cookie, sets req.auth if valid)
  *   → feature routers → 404 → error handler
  */
-export function createApp({ config, db, logger }: AppDeps): Express {
+export function createApp({ config, db, logger, aiProvider }: AppDeps): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -52,13 +58,20 @@ export function createApp({ config, db, logger }: AppDeps): Express {
   const api = express.Router();
   api.use('/health', healthRouter(db));
 
+  const projects = createProjectsService(db);
+  const ai =
+    aiProvider === undefined
+      ? createAiService(db, config.ai)
+      : createAiService(db, config.ai, aiProvider);
+
   api.use(authenticate(db));
   api.use('/auth', authRouter(createAuthService(db, config), config));
   api.use(
     '/orgs',
     orgsRouter(createOrgsService(db), db, config, {
+      '/': plannerRouter(createPlannerService(db, ai, projects), ai),
       '/projects': projectsRouter(
-        createProjectsService(db),
+        projects,
         createTasksService(db),
         createDependenciesService(db),
         createRisksService(db),

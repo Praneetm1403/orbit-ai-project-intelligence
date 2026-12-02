@@ -223,7 +223,18 @@ Approve = validate + apply in **one transaction**:
 2. Lock referenced tasks `FOR UPDATE`; compare each `expectedVersion`; mismatch → status `STALE`, 409.
 3. Re-run validation (dates, assignee membership, permissions of the approver).
 4. Apply changes, bump versions, write activity events, set `APPLIED`, `approvedById`, `appliedAt`.
-5. Any error → transaction rolls back; proposal stays `PENDING`; a failure event is logged.
+5. Any error → transaction rolls back; proposal stays `PENDING`.
+
+_As built (M7):_ step 2 also locks the project row; the decision itself ("still valid?") is a
+pure function, `planApply` (`modules/insights/apply-plan.ts`), so every rule is unit-tested. A
+stale proposal is marked `STALE` (with the reason and a `proposal.stale` event) in a transaction
+that commits, then the API answers `409 PROPOSAL_STALE`. Task changes go through the same
+`updateTaskInTx` as the task editor, so a proposal can't bypass a task rule, and each event
+records the `proposalId`.
+
+**Explanations** never fail because of the AI: if the provider fails, Orbit's built-in summary
+(`modules/insights/demo-advisor.ts`, the same code the demo provider uses) explains the same
+findings, and the UI says so.
 
 ## 10. Failure paths
 

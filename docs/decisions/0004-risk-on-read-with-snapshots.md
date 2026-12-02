@@ -1,6 +1,6 @@
 # ADR-0004: Compute risks on read; persist snapshots when they're cited
 
-**Status:** Proposed · 2026-11-28
+**Status:** Accepted · 2026-11-28 · implemented in M7 (2026-12-02)
 
 ## Context
 

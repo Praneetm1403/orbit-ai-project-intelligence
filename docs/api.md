@@ -19,20 +19,20 @@ Every error has one shape:
 }
 ```
 
-| Status | Codes                                                                                                                                |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 400    | `VALIDATION_ERROR`, `INVALID_JSON`                                                                                                   |
-| 401    | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`                                                                                             |
-| 403    | `FORBIDDEN` (member of the workspace, but the role lacks permission)                                                                 |
-| 404    | `NOT_FOUND` (also for workspaces you aren't a member of), `ROUTE_NOT_FOUND`, `INVALID_INVITE_CODE`                                   |
-| 409    | `EMAIL_TAKEN`, `SLUG_TAKEN`, `ALREADY_MEMBER`, `LAST_OWNER`, `VERSION_CONFLICT`, `DEPENDENCY_EXISTS`, `DEPENDENCY_CYCLE`, `CONFLICT` |
-| 413    | `PAYLOAD_TOO_LARGE` (bodies over 100 kB)                                                                                             |
-| 415    | `UNSUPPORTED_MEDIA_TYPE` (mutating bodies must be JSON)                                                                              |
-| 429    | `RATE_LIMITED` (sign-in attempts per IP; AI calls per workspace per hour)                                                            |
-| 502    | `AI_INVALID_OUTPUT` (the AI answered 3 times, never validly; nothing saved)                                                          |
-| 503    | `AI_UNAVAILABLE` (AI off, provider down or out of quota, or a timeout; nothing saved)                                                |
-| 503    | `DATABASE_UNAVAILABLE`                                                                                                               |
-| 500    | `INTERNAL_ERROR`                                                                                                                     |
+| Status | Codes                                                                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 400    | `VALIDATION_ERROR`, `INVALID_JSON`                                                                                                                     |
+| 401    | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`                                                                                                               |
+| 403    | `FORBIDDEN` (member of the workspace, but the role lacks permission)                                                                                   |
+| 404    | `NOT_FOUND` (also for workspaces you aren't a member of), `ROUTE_NOT_FOUND`, `INVALID_INVITE_CODE`                                                     |
+| 409    | `EMAIL_TAKEN`, `SLUG_TAKEN`, `ALREADY_MEMBER`, `LAST_OWNER`, `VERSION_CONFLICT`, `DEPENDENCY_EXISTS`, `DEPENDENCY_CYCLE`, `PROPOSAL_STALE`, `CONFLICT` |
+| 413    | `PAYLOAD_TOO_LARGE` (bodies over 100 kB)                                                                                                               |
+| 415    | `UNSUPPORTED_MEDIA_TYPE` (mutating bodies must be JSON)                                                                                                |
+| 429    | `RATE_LIMITED` (sign-in attempts per IP; AI calls per workspace per hour)                                                                              |
+| 502    | `AI_INVALID_OUTPUT` (the AI answered 3 times, never validly; nothing saved)                                                                            |
+| 503    | `AI_UNAVAILABLE` (AI off, provider down or out of quota, or a timeout; nothing saved)                                                                  |
+| 503    | `DATABASE_UNAVAILABLE`                                                                                                                                 |
+| 500    | `INTERNAL_ERROR`                                                                                                                                       |
 
 ## Health
 
@@ -196,3 +196,41 @@ isMilestone, priority }], dependencies: [{ before, after }], assumptions }`. Tas
   `503 AI_UNAVAILABLE`.
 
 Schemas: `packages/shared/src/planner.ts`.
+
+## Explanations and proposals (M7)
+
+Under `/orgs/:orgSlug/projects/:projectId`. `?today=YYYY-MM-DD` is the caller's local date, as
+for `/risks`.
+
+| Method | Path                     | Permission                        | Success                                      |
+| ------ | ------------------------ | --------------------------------- | -------------------------------------------- |
+| GET    | `/risks/explanation`     | `workspace.read`                  | `200 { explanation }` (null if none yet)     |
+| POST   | `/risks/explanation`     | `risk.explain` (Owner, Member)    | `201 { explanation }`                        |
+| GET    | `/proposals`             | `workspace.read`                  | `200 { proposals }` (newest first, up to 50) |
+| POST   | `/proposals/suggest`     | `proposal.create` (Owner, Member) | `201 { proposal }`                           |
+| POST   | `/proposals`             | `proposal.create`                 | `201 { proposal }` (written by hand)         |
+| POST   | `/proposals/:id/approve` | `proposal.decide` (Owner)         | `200 { proposal }`                           |
+| POST   | `/proposals/:id/reject`  | `proposal.decide` (Owner)         | `200 { proposal }`                           |
+
+**Explanations.** The engine's findings are stored as a snapshot (`risk_analyses` +
+`risk_findings`) and sent to the AI as evidence. The reply must cite only those findings (by
+id) and explain every critical one; invalid replies are retried as usual. If the AI fails, is
+off, or the workspace is over its hourly limit, Orbit's built-in summary of the same findings
+is returned instead (`provider: "fallback"`), so this endpoint never fails because of the AI.
+`stale` is true when the project changed after the explanation was written, or it's a new day.
+
+**Proposals.** A `changes` list of `{ op: "UPDATE_TASK", taskId, set }` or
+`{ op: "UPDATE_PROJECT", set }`. Allowed fields only: task `startDate`, `dueDate`,
+`estimatedDays`, `priority`, `assigneeId`; project `targetDate`. The server pins each change to
+the record's current `expectedVersion`. AI proposals also may not reassign tasks, may not give an
+estimate to a task without one, and may not use dates in the past.
+
+- `suggest` returns `409 CONFLICT` when nothing is late or overdue, and the usual
+  `429` / `502` / `503` AI errors (no fallback: a fix must come from the evidence or not at all).
+- `approve` locks the proposal and its records and applies every change in one transaction.
+  Approving twice (even at the same moment) applies it once; the second call returns the
+  proposal as it is. If any record changed since: `409 PROPOSAL_STALE`, the proposal is marked
+  `STALE`, nothing is applied. A change that breaks a rule: `400`, nothing applied, still
+  `PENDING`. A decided proposal stays decided.
+
+Schemas: `packages/shared/src/explanations.ts`, `packages/shared/src/proposals.ts`.

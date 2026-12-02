@@ -8,7 +8,7 @@ plans, and requires human approval before any recommended change is applied.
 
 ## Status
 
-**M6: AI planner.** What exists today:
+**M7: Explanations and proposals.** What exists today:
 
 - **Projects:** create, edit, and delete (OWNER only), with status, start and target dates, and
   progress (tasks done / total).
@@ -22,6 +22,11 @@ plans, and requires human approval before any recommended change is applied.
   path, and flags overdue, blocked and projected-late work, knock-on effects and missing
   estimates, each with its evidence and how certain it is. Missing estimates are reported as
   uncertainty, never filled with invented numbers.
+- **Explanations and proposals:** Orbit explains the risk engine's findings in plain words
+  (citing only findings the engine produced, with a built-in summary if the AI is unavailable),
+  and suggests fixes as exact field changes. An owner approves a proposal and every change is
+  applied in one transaction, exactly once; if anything changed since it was written, nothing
+  is applied and it's marked out of date. The activity log shows the whole story.
 - **AI planner:** describe a project in a few sentences and get a draft plan: tasks,
   estimates, milestones and what waits for what. Review and edit it with a live forecast,
   then accept it to create the project in one step. AI output is checked twice (shape, then
@@ -34,7 +39,7 @@ plans, and requires human approval before any recommended change is applied.
 - **Foundation (M1):** npm-workspaces monorepo, validated config, structured logs, a
   consistent error format, health checks, and CI.
 
-AI risk explanations and change proposals are next (M7). See [`docs/plan.md`](docs/plan.md).
+Polish, end-to-end tests and deployment are next (M8). See [`docs/plan.md`](docs/plan.md).
 
 ## Prerequisites
 

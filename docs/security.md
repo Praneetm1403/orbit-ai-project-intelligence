@@ -84,6 +84,18 @@ Describes what is implemented. Limitations are listed honestly at the end.
 - **Access:** generating, reading, accepting and discarding drafts need `plan.generate`
   (Owner or Member); drafts are visible only to their author, and other workspaces get 404.
 
+## Explanations and proposals (M7)
+
+- **Evidence only:** the AI receives the engine's findings, the forecast and task fields
+  (titles, dates, estimates, status, assignee display names), never emails, ids of other
+  workspaces or credentials. Explanations must cite only findings the engine produced.
+- **Nothing changes without an owner:** a proposal is data. Only `proposal.decide` (Owner)
+  applies it, server-side, re-validating every change against the current records and the
+  normal task rules (including that an assignee is a member). An allow-list limits which fields
+  can change at all.
+- **Exactly once, never stale:** row locks plus version pinning; see `docs/architecture.md §9`.
+- **No invented numbers:** AI proposals can't give an estimate to a task that has none.
+
 ## Database-level safeguards
 
 - Unique indexes: email, organization slug, invite code, (organization, user) membership, token hash.

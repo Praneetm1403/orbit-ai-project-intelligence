@@ -19,6 +19,7 @@ const MATRIX = {
   'project.write': ['OWNER', 'MEMBER'],
   'project.delete': ['OWNER'],
   'plan.generate': ['OWNER', 'MEMBER'],
+  'risk.explain': ['OWNER', 'MEMBER'],
   'proposal.create': ['OWNER', 'MEMBER'],
   'proposal.decide': ['OWNER'],
 } as const satisfies Record<string, readonly Role[]>;

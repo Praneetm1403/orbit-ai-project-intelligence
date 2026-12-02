@@ -15,6 +15,10 @@ export const ACTIVITY_EVENT_TYPES = [
   'task.unassigned',
   'dependency.created',
   'dependency.deleted',
+  'proposal.created',
+  'proposal.applied',
+  'proposal.rejected',
+  'proposal.stale',
 ] as const;
 export type ActivityEventType = (typeof ACTIVITY_EVENT_TYPES)[number];
 

@@ -11,3 +11,5 @@ export * from './graph';
 export * from './dependencies';
 export * from './risks';
 export * from './planner';
+export * from './explanations';
+export * from './proposals';

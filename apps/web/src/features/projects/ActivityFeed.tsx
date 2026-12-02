@@ -47,7 +47,13 @@ function show(value: unknown, field: string, names: Map<string, string>): string
 }
 
 function describe(e: ActivityEvent, names: Map<string, string>): string {
-  const m = e.metadata as { title?: string; name?: string; changes?: Changes; reason?: string };
+  const m = e.metadata as {
+    title?: string;
+    name?: string;
+    changes?: Changes;
+    reason?: string;
+    proposalId?: string;
+  };
   const subject = `“${m.title ?? m.name ?? 'item'}”`;
   switch (e.eventType) {
     case 'project.created':
@@ -64,6 +70,14 @@ function describe(e: ActivityEvent, names: Map<string, string>): string {
         ? `linked tasks: ${pair}`
         : `removed the link ${pair}`;
     }
+    case 'proposal.created':
+      return `proposed ${subject}`;
+    case 'proposal.applied':
+      return `approved and applied the proposal ${subject}`;
+    case 'proposal.rejected':
+      return `rejected the proposal ${subject}`;
+    case 'proposal.stale':
+      return `tried to approve ${subject}, but it was out of date: ${m.reason ?? 'the plan had changed'}`;
     case 'task.unassigned':
       return `unassigned ${subject} because its assignee left the workspace`;
     case 'project.updated':
@@ -73,7 +87,7 @@ function describe(e: ActivityEvent, names: Map<string, string>): string {
           ? 'edited the description'
           : `${FIELD_LABELS[field] ?? field}: ${show(from, field, names)} → ${show(to, field, names)}`,
       );
-      return `updated ${subject}: ${parts.join('; ')}`;
+      return `updated ${subject}${m.proposalId ? ' (from an approved proposal)' : ''}: ${parts.join('; ')}`;
     }
     default:
       return `${e.eventType} ${subject}`;

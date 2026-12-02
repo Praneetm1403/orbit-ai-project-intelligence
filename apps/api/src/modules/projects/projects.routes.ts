@@ -35,8 +35,11 @@ export function projectsRouter(
   dependencies: DependenciesService,
   risks: RisksService,
   db: Db,
+  /** More project-scoped routers (explanations and proposals), mounted at the same path. */
+  extra: Router[] = [],
 ): Router {
   const router = Router({ mergeParams: true });
+  for (const r of extra) router.use(r);
   const read = requirePermission('workspace.read');
   const write = requirePermission('project.write');
 

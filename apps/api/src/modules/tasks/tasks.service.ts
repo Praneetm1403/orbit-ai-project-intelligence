@@ -111,6 +111,54 @@ function toColumns(s: Snapshot) {
 
 const taskNotFound = () => notFound('Task not found');
 
+export type TaskSnapshot = Snapshot;
+
+/**
+ * Merges `provided` onto the task, applies the task rules, and saves it with an activity event,
+ * inside the caller's transaction. The single path for changing a task: used by the task
+ * editor and by approved proposals (which pass `proposalId`, recorded in the event).
+ *
+ * The caller must already have checked `current.version`. The update is still conditional on
+ * that version, so a concurrent writer is detected instead of overwritten. Returns false when
+ * nothing changed.
+ */
+export async function updateTaskInTx(
+  tx: Tx,
+  ctx: WorkspaceContext,
+  current: TaskRow,
+  provided: Partial<Snapshot>,
+  proposalId?: string,
+): Promise<boolean> {
+  const before = snapshot(current);
+  const after = applyRules({ ...before, ...provided });
+
+  const changes = diffChanges(before, after);
+  if (Object.keys(changes).length === 0) return false;
+  if (changes.assigneeId && after.assigneeId) {
+    await assertAssignable(tx, ctx.organizationId, after.assigneeId);
+  }
+
+  // completedAt is server-managed: stamped on entering DONE, cleared on leaving it.
+  const completedAt = after.status !== 'DONE' ? null : (current.completedAt ?? new Date());
+
+  const result = await tx.task.updateMany({
+    where: { id: current.id, projectId: current.projectId, version: current.version },
+    data: { ...toColumns(after), completedAt, version: { increment: 1 } },
+  });
+  if (result.count === 0) throw versionConflict('task');
+
+  await recordActivity(tx, {
+    organizationId: ctx.organizationId,
+    projectId: current.projectId,
+    actorId: ctx.userId,
+    eventType: 'task.updated',
+    entityType: 'task',
+    entityId: current.id,
+    metadata: { title: after.title, changes, ...(proposalId ? { proposalId } : {}) },
+  });
+  return true;
+}
+
 export function createTasksService(db: Db) {
   return {
     async list(ctx: WorkspaceContext, projectId: string): Promise<Task[]> {
@@ -201,37 +249,13 @@ export function createTasksService(db: Db) {
         if (!current) throw taskNotFound();
         if (current.version !== input.version) throw versionConflict('task');
 
-        const { version, ...requested } = input;
-        const before = snapshot(current);
+        const { version: _checked, ...requested } = input;
+        void _checked; // checked above
         const provided = Object.fromEntries(
           Object.entries(requested).filter(([, v]) => v !== undefined),
-        ) as Partial<Snapshot>;
-        const after = applyRules({ ...before, ...provided });
-
-        const changes = diffChanges(before, after);
-        if (Object.keys(changes).length === 0) return toTaskDto(current); // nothing to save
-        if (changes.assigneeId && after.assigneeId) {
-          await assertAssignable(tx, ctx.organizationId, after.assigneeId);
-        }
-
-        // completedAt is server-managed: stamped on entering DONE, cleared on leaving it.
-        const completedAt = after.status !== 'DONE' ? null : (current.completedAt ?? new Date());
-
-        const result = await tx.task.updateMany({
-          where: { id: taskId, projectId, version },
-          data: { ...toColumns(after), completedAt, version: { increment: 1 } },
-        });
-        if (result.count === 0) throw versionConflict('task');
-
-        await recordActivity(tx, {
-          organizationId: ctx.organizationId,
-          projectId,
-          actorId: ctx.userId,
-          eventType: 'task.updated',
-          entityType: 'task',
-          entityId: taskId,
-          metadata: { title: after.title, changes },
-        });
+        ) as Partial<TaskSnapshot>;
+        const saved = await updateTaskInTx(tx, ctx, current, provided);
+        if (!saved) return toTaskDto(current); // nothing to save
         return toTaskDto(
           await tx.task.findUniqueOrThrow({ where: { id: taskId }, include: withAssignee }),
         );

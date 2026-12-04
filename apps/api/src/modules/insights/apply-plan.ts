@@ -62,13 +62,106 @@ export type ApplyPlan =
  *
  * Tests: `npx vitest run src/modules/insights/apply-plan.test.ts` in apps/api.
  */
+
 export function planApply(
   changes: readonly ProposalChange[],
   tasks: ReadonlyMap<string, CurrentTask>,
   project: CurrentProject,
 ): ApplyPlan {
-  void changes;
-  void tasks;
-  void project;
-  throw new Error('planApply is not implemented yet. See the instructions above it.');
+  const taskWrites: { taskId: string; set: TaskChangeSet }[] = [];
+  let projectWrite: ProjectChangeSet | null = null;
+
+  for (const change of changes) {
+    // 1. Handle project updates
+    if (change.op === 'UPDATE_PROJECT') {
+      // Check project version
+      if (project.version !== change.expectedVersion) {
+        return {
+          ok: false,
+          reason: 'STALE',
+          message: 'The project was changed after this proposal was made.',
+        };
+      }
+
+      // Merge proposed target date with existing target date
+      const newTargetDate =
+        change.set.targetDate !== undefined ? change.set.targetDate : project.targetDate;
+
+      // Validate project dates
+      if (
+        project.startDate !== null &&
+        newTargetDate !== null &&
+        newTargetDate < project.startDate
+      ) {
+        return {
+          ok: false,
+          reason: 'INVALID',
+          message: 'The new target date is before the project’s start date.',
+        };
+      }
+
+      projectWrite = change.set;
+    }
+
+    // 2. Handle task updates
+    else if (change.op === 'UPDATE_TASK') {
+      // Find the task
+      const task = tasks.get(change.taskId);
+
+      // Check whether task exists
+      if (!task) {
+        return {
+          ok: false,
+          reason: 'STALE',
+          message: 'A task in this proposal was deleted after it was made.',
+        };
+      }
+
+      // Check task version
+      if (task.version !== change.expectedVersion) {
+        return {
+          ok: false,
+          reason: 'STALE',
+          message: `“${task.title}” was changed after this proposal was made.`,
+        };
+      }
+
+      // Merge proposed dates with existing dates
+      const newStartDate =
+        change.set.startDate !== undefined ? change.set.startDate : task.startDate;
+
+      const newDueDate = change.set.dueDate !== undefined ? change.set.dueDate : task.dueDate;
+
+      // Validate date order
+      if (newStartDate !== null && newDueDate !== null && newDueDate < newStartDate) {
+        return {
+          ok: false,
+          reason: 'INVALID',
+          message: `“${task.title}” would be due before it starts.`,
+        };
+      }
+
+      // Milestones cannot have positive estimated duration
+      if (task.isMilestone && (change.set.estimatedDays ?? 0) > 0) {
+        return {
+          ok: false,
+          reason: 'INVALID',
+          message: `“${task.title}” is a milestone, so it can’t take days.`,
+        };
+      }
+
+      // Store valid task change
+      taskWrites.push({
+        taskId: task.id,
+        set: change.set,
+      });
+    }
+  }
+
+  // All changes are valid
+  return {
+    ok: true,
+    tasks: taskWrites,
+    project: projectWrite,
+  };
 }

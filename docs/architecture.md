@@ -255,8 +255,14 @@ findings, and the UI says so.
 - `GET /api/health/live` (process up), `GET /api/health/ready` (DB reachable, 2 s timeout). _Implemented in M1._
 - `ai_requests` table gives AI latency/failure rates for benchmarks.
 
-## 12. Deployment (planned, M8)
+## 12. Deployment
 
 One Render web service (Node) serves `/api/*` and the static React build — same origin, so no
 CORS and first-party cookies. Neon managed Postgres. Migrations run via `prisma migrate deploy`
 before start. CI on GitHub Actions with a Postgres service container.
+
+_As built (M8):_ `render.yaml` describes the service; `middleware/web.ts` serves the build
+(hashed assets cached for a year, `index.html` never cached, deep links get `index.html`, `/api`
+untouched); `middleware/headers.ts` adds helmet with a strict CSP. Free instances have no
+pre-deploy step, so `npm run start:prod` runs the migrations and then the server. Details and
+free-tier limits: [`deployment.md`](deployment.md).

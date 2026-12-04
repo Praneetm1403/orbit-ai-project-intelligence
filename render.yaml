@@ -1,0 +1,29 @@
+# Render Blueprint: one free web service that serves the API and the web app from one origin
+# (docs/architecture.md §12). The database is Neon's free Postgres; its connection string is
+# entered in Render's dashboard, never committed. See docs/deployment.md.
+services:
+  - type: web
+    name: orbit
+    runtime: node
+    plan: free
+    region: singapore # closest to India; Neon has a Singapore region too
+    branch: main
+    autoDeployTrigger: checksPass # deploy main only after CI passes
+    # Dev dependencies are needed to build (Vite, tsup) and to run migrations (Prisma CLI).
+    buildCommand: npm ci --include=dev && npm run build
+    # Free instances have no pre-deploy step, so migrations run on start. `migrate deploy`
+    # only applies committed migrations and does nothing when there are none.
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      # The demo runs on Orbit's built-in demo AI: no key, no cost (decided in M6).
+      - key: AI_PROVIDER
+        value: mock
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_URL
+        sync: false # entered once in the dashboard

@@ -39,7 +39,11 @@ plans, and requires human approval before any recommended change is applied.
 - **Foundation (M1):** npm-workspaces monorepo, validated config, structured logs, a
   consistent error format, health checks, and CI.
 
-Polish, end-to-end tests and deployment are next (M8). See [`docs/plan.md`](docs/plan.md).
+**M8 (in progress):** production-ready build: the API serves the web app from one origin,
+with security headers and a Content Security Policy; a crash screen instead of a blank page;
+expired sessions return you to sign-in and back. Deployment (Render + Neon, free tiers, demo AI)
+is described in [`docs/deployment.md`](docs/deployment.md). End-to-end tests are next. See
+[`docs/plan.md`](docs/plan.md).
 
 ## Prerequisites
 

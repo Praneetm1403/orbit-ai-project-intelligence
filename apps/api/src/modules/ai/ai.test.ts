@@ -109,7 +109,7 @@ describe('mock provider', () => {
     const plan = planSchema.parse(JSON.parse(text));
     expect(validatePlan(plan)).toEqual([]);
     expect(plan.projectName).toBe('Build a coffee ordering app for our three');
-    expect(plan.assumptions[0]).toMatch(/template/);
+    expect(plan.assumptions[0]).toContain('demo planner (no AI model)');
   });
 
   it('plays a script before falling back to the template', async () => {
@@ -128,6 +128,15 @@ describe('plan JSON schema', () => {
     expect(props(PLAN_JSON_SCHEMA)).toEqual(Object.keys(planSchema.shape).sort());
     const tasks = (PLAN_JSON_SCHEMA.properties as Record<string, { items: unknown }>).tasks;
     expect(props(tasks?.items)).toEqual(Object.keys(planSchema.shape.tasks.element.shape).sort());
+  });
+
+  it('stays simple enough for Gemini to accept (no length limits or numeric bounds)', () => {
+    // Gemini refused maxItems/minimum/maximum: "schema produces a constraint that has too many
+    // states". Those limits are enforced by our own validation instead.
+    const json = JSON.stringify(PLAN_JSON_SCHEMA);
+    for (const keyword of ['maxItems', 'minItems', 'minimum', 'maximum', 'maxLength', 'pattern']) {
+      expect(json).not.toContain(`"${keyword}"`);
+    }
   });
 
   it('puts the brief inside tags, so the prompt can tell data from instructions', () => {

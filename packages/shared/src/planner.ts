@@ -144,7 +144,7 @@ export const aiStatusSchema = z.object({
   /** false when AI is switched off: the planner is hidden, everything else works. */
   enabled: z.boolean(),
   provider: z.enum(AI_PROVIDERS),
-  /** The demo provider returns a fixed template, not a plan tailored to the brief. */
+  /** The demo provider builds plans from keywords in the brief, not with an AI model. */
   isDemo: z.boolean(),
 });
 export type AiStatus = z.infer<typeof aiStatusSchema>;

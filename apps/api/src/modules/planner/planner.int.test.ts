@@ -61,18 +61,21 @@ describe('AI planner', () => {
   it('accepts an edited plan: project, tasks and links in one go, then forecasts it', async () => {
     const { owner, generate, draftOf } = await setup();
     const draft = draftOf(await generate());
+    const removed = draft.plan.tasks[1]?.key; // the user removed a task
     const plan: Plan = {
       ...draft.plan,
       projectName: 'Café app',
-      tasks: draft.plan.tasks.filter((t) => t.key !== 't6'), // the user removed a task
-      dependencies: draft.plan.dependencies.filter((d) => d.before !== 't6' && d.after !== 't6'),
+      tasks: draft.plan.tasks.filter((t) => t.key !== removed),
+      dependencies: draft.plan.dependencies.filter(
+        (d) => d.before !== removed && d.after !== removed,
+      ),
     };
     const res = await owner.agent
       .post(`/api/orgs/acme/plans/${draft.id}/accept`)
       .send({ plan, startDate: '2026-12-07', targetDate: '2027-01-31' });
     expect(res.status).toBe(201);
     const project = res.body.project as { id: string; name: string; taskCounts: { total: number } };
-    expect(project).toMatchObject({ name: 'Café app', taskCounts: { total: 7 } });
+    expect(project).toMatchObject({ name: 'Café app', taskCounts: { total: plan.tasks.length } });
 
     const tasks = await owner.agent.get(`/api/orgs/acme/projects/${project.id}/tasks`);
     expect((tasks.body.tasks as { title: string }[]).map((t) => t.title)).toEqual(
@@ -93,7 +96,7 @@ describe('AI planner', () => {
     const event = await db.activityEvent.findFirstOrThrow({
       where: { eventType: 'project.created' },
     });
-    expect(event.metadata).toMatchObject({ source: 'plan', tasks: 7 });
+    expect(event.metadata).toMatchObject({ source: 'plan', tasks: plan.tasks.length });
   });
 
   it('creates the project exactly once, even when accept is sent twice at the same time', async () => {
@@ -111,9 +114,10 @@ describe('AI planner', () => {
   it('re-validates the accepted plan: a loop added while editing is refused, nothing saved', async () => {
     const { owner, generate, draftOf } = await setup();
     const draft = draftOf(await generate());
+    const last = draft.plan.tasks.at(-1)?.key ?? '';
     const plan = {
       ...draft.plan,
-      dependencies: [...draft.plan.dependencies, { before: 't8', after: 't1' }],
+      dependencies: [...draft.plan.dependencies, { before: last, after: 't1' }],
     };
     const res = await owner.agent.post(`/api/orgs/acme/plans/${draft.id}/accept`).send({ plan });
     expect(res.status).toBe(400);
@@ -125,7 +129,7 @@ describe('AI planner', () => {
 
   it('retries invalid AI output with feedback, then succeeds', async () => {
     const loop = demoPlan(BRIEF);
-    loop.dependencies.push({ before: 't8', after: 't1' });
+    loop.dependencies.push({ before: loop.tasks.at(-1)?.key ?? '', after: 't1' });
     const mock = createMockProvider(['not json', JSON.stringify(loop)]);
     const { generate } = await setup(makeApp({}, mock));
     expect((await generate()).status).toBe(201);

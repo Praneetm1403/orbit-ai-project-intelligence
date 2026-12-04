@@ -153,10 +153,14 @@ Index `(project_id)` — load whole graph; `(successor_id)` — "what does this 
 Index `(project_id, created_at DESC, id)` and `(organization_id, created_at DESC, id)` — feeds
 with cursor pagination. No UPDATE/DELETE paths exist in the application.
 
-### risk_analyses (snapshots), planned for M7
+### risk_analyses (snapshots)
 
-Not created yet: M5 computes risks on every read and stores nothing. Snapshots are
-added when AI explanations and proposals need to cite a fixed analysis.
+_Created in M7._ Stored when an explanation or an AI proposal cites the findings. Also has
+`provider` (who wrote the explanation: `gemini`, `mock`, or `fallback`). A CHECK requires an
+`EXPLANATION` snapshot to have both `explanation` and `provider`. The composite FK
+`(project_id, organization_id) → projects` cascades on project deletion. Findings store the
+engine's own finding id (`finding_key`), title and detail; severity and certainty are text with
+CHECK constraints rather than enums.
 
 | Column                      | Type                                     | Notes                                                   |
 | --------------------------- | ---------------------------------------- | ------------------------------------------------------- |
@@ -206,6 +210,10 @@ Index `(analysis_id)`.
 | created_at                  | timestamptz                                    |                                      |
 
 `CHECK (status = 'APPLIED') = (applied_at IS NOT NULL)`.
+
+_Created in M7_, with `provider` (which AI wrote it; null for hand-written ones) and further
+CHECKs: decided proposals record who and when; `changes` is a JSON array of 1–20 items; title
+and rationale lengths.
 Index `(project_id, status, created_at DESC)`.
 
 `changes` shape (validated by Zod on create **and** on approve):

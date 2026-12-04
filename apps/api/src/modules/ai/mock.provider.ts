@@ -1,3 +1,5 @@
+import { demoExplanation, demoProposal } from '../insights/demo-advisor';
+import { evidenceFromPrompt } from '../insights/evidence';
 import { demoPlan } from './demo-planner';
 import type { GenerateJsonRequest, GenerateJsonResult, LlmProvider } from './provider';
 
@@ -28,6 +30,14 @@ export function createMockProvider(script: MockStep[] = []): LlmProvider & {
       if (step !== undefined) return Promise.resolve({ text: step });
       if (req.schemaName === 'plan') {
         return Promise.resolve({ text: JSON.stringify(demoPlan(briefFrom(req.user))) });
+      }
+      // Explanations and proposals: Orbit's built-in advisor, from the same evidence a model gets.
+      const evidence = evidenceFromPrompt(req.user);
+      if (evidence && req.schemaName === 'explanation') {
+        return Promise.resolve({ text: JSON.stringify(demoExplanation(evidence)) });
+      }
+      if (evidence && req.schemaName === 'proposal') {
+        return Promise.resolve({ text: JSON.stringify(demoProposal(evidence) ?? {}) });
       }
       return Promise.resolve({ text: '{}' });
     },

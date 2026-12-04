@@ -37,18 +37,20 @@ import {
 } from './labels';
 import { ProjectFormModal } from './ProjectFormModal';
 import { projectKeys, projectPath, useProject, useRisks, useTasks } from './queries';
+import { ProposalsPanel } from '../insights/ProposalsPanel';
 import { RisksPanel } from './RisksPanel';
 import { TaskEditor } from './TaskEditor';
 
 /** Loaded only when the Graph tab is opened: React Flow is most of the bundle's weight. */
 const GraphView = lazy(() => import('./GraphView').then((m) => ({ default: m.GraphView })));
 
-type View = 'board' | 'table' | 'graph' | 'risks' | 'activity';
+type View = 'board' | 'table' | 'graph' | 'risks' | 'proposals' | 'activity';
 const VIEWS: { id: View; label: string }[] = [
   { id: 'board', label: 'Board' },
   { id: 'table', label: 'Table' },
   { id: 'graph', label: 'Graph' },
   { id: 'risks', label: 'Risks' },
+  { id: 'proposals', label: 'Proposals' },
   { id: 'activity', label: 'Activity' },
 ];
 
@@ -399,6 +401,17 @@ export function ProjectPage() {
           projectId={projectId}
           tasks={tasks.data ?? []}
           onOpenTask={setOpenTaskId}
+          canExplain={can(workspace.role, 'risk.explain')}
+          canPropose={can(workspace.role, 'proposal.create')}
+          onProposalCreated={() => setParams({ view: 'proposals' }, { replace: true })}
+        />
+      ) : view === 'proposals' ? (
+        <ProposalsPanel
+          slug={slug}
+          project={project.data}
+          tasks={tasks.data ?? []}
+          canPropose={can(workspace.role, 'proposal.create')}
+          canDecide={can(workspace.role, 'proposal.decide')}
         />
       ) : view === 'graph' ? (
         <Suspense fallback={<Spinner label="Loading graph" />}>

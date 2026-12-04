@@ -11,6 +11,7 @@ import {
   riskSeverityTone,
   riskTypeLabel,
 } from './labels';
+import { ExplanationCard } from '../insights/ExplanationCard';
 import { useRisks } from './queries';
 
 type OpenTask = (taskId: string) => void;
@@ -204,18 +205,25 @@ function FindingCard({
 
 /**
  * The risk panel: the forecast, the critical path, and every finding with its evidence.
- * Everything here comes from the deterministic engine; nothing is AI-generated.
+ * The findings come from the deterministic engine. The explanation above them is the only
+ * AI-written part, and it's labelled as such.
  */
 export function RisksPanel({
   slug,
   projectId,
   tasks,
   onOpenTask,
+  canExplain = false,
+  canPropose = false,
+  onProposalCreated = () => undefined,
 }: {
   slug: string;
   projectId: string;
   tasks: Task[];
   onOpenTask: OpenTask;
+  canExplain?: boolean;
+  canPropose?: boolean;
+  onProposalCreated?: () => void;
 }) {
   const risks = useRisks(slug, projectId);
   const byId = new Map(tasks.map((t) => [t.id, t]));
@@ -229,6 +237,17 @@ export function RisksPanel({
   return (
     <div className="space-y-8">
       <Summary data={data} tasks={byId} onOpen={onOpenTask} />
+
+      {data.findings.length > 0 ? (
+        <ExplanationCard
+          slug={slug}
+          projectId={projectId}
+          findings={data.findings}
+          canExplain={canExplain}
+          canPropose={canPropose}
+          onProposalCreated={onProposalCreated}
+        />
+      ) : null}
 
       {data.findings.length === 0 ? (
         <EmptyState title="No risks found">
@@ -264,7 +283,10 @@ export function RisksPanel({
           How Orbit forecasts: {data.summary.assumptions.join(' ')} Today is{' '}
           {formatDate(data.summary.asOf)}.
         </p>
-        <p className="mt-1">Risk engine {data.summary.engineVersion}. No AI involved.</p>
+        <p className="mt-1">
+          Findings: risk engine {data.summary.engineVersion}, no AI. Explanations and suggestions
+          are labelled with who wrote them.
+        </p>
       </footer>
     </div>
   );

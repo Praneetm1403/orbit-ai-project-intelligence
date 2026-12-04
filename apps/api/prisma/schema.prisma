@@ -3,7 +3,8 @@
 //
 // Identity (M1–M2): users, sessions, organizations, memberships.
 // Work (M3–M4): projects, tasks, task_dependencies, activity_events.
-// AI (M6): ai_requests, plan_drafts. Later milestones add more through new migrations.
+// AI (M6): ai_requests, plan_drafts.
+// M7: risk_analyses, risk_findings, change_proposals. Later milestones add more through new migrations.
 // CHECK constraints live in raw SQL migrations (Prisma's schema language can't express them).
 
 generator client {
@@ -41,6 +42,9 @@ model User {
   activityAuthored ActivityEvent[]
   aiRequests       AiRequest[]
   planDrafts       PlanDraft[]
+  riskAnalyses     RiskAnalysis[]
+  proposalsCreated ChangeProposal[] @relation("ProposalCreator")
+  proposalsDecided ChangeProposal[] @relation("ProposalDecider")
 
   @@map("users")
 }
@@ -140,6 +144,8 @@ model Project {
   dependencies TaskDependency[]
   activity     ActivityEvent[]
   planDrafts   PlanDraft[]
+  riskAnalyses RiskAnalysis[]
+  proposals    ChangeProposal[]
 
   /// Exists only so tasks can reference (id, organization_id) together (ADR-0006).
   @@unique([id, organizationId])
@@ -317,4 +323,109 @@ model PlanDraft {
 
   @@index([organizationId, createdById, createdAt(sort: Desc)])
   @@map("plan_drafts")
+}
+
+// --- Explanations and proposals (M7) ----------------------------------------------------
+
+enum RiskAnalysisTrigger {
+  EXPLANATION
+  PROPOSAL
+  REVIEW
+
+  @@map("risk_analysis_trigger")
+}
+
+/// A snapshot of the risk engine's output, kept when an explanation or a proposal cites it,
+/// so they always point at the exact facts they were based on (ADR-0004).
+model RiskAnalysis {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  projectId      String              @map("project_id") @db.Uuid
+  trigger        RiskAnalysisTrigger
+  engineVersion  String              @map("engine_version")
+  asOfDate       DateTime            @map("as_of_date") @db.Date
+  /// The engine's summary (counts, projected finish, critical path, assumptions).
+  summary        Json
+  /// The validated explanation, for EXPLANATION snapshots.
+  explanation    Json?
+  /// Which provider wrote the explanation: gemini, mock, or fallback (built-in summary).
+  provider       String?
+  createdById    String              @map("created_by_id") @db.Uuid
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project   Project          @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  createdBy User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  findings  RiskFinding[]
+  proposals ChangeProposal[]
+
+  @@index([projectId, trigger, createdAt(sort: Desc)])
+  @@map("risk_analyses")
+}
+
+/// One finding of a stored analysis. Historical: task_id is not a foreign key.
+model RiskFinding {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  analysisId  String   @map("analysis_id") @db.Uuid
+  /// The engine's stable finding id, e.g. "PROJECTED_LATE:<taskId>".
+  findingKey  String   @map("finding_key")
+  taskId      String?  @map("task_id") @db.Uuid
+  riskType    String   @map("risk_type")
+  severity    String
+  certainty   String
+  title       String
+  detail      String
+  evidence    Json
+  assumptions Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  analysis RiskAnalysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([analysisId])
+  @@map("risk_findings")
+}
+
+enum ProposalSource {
+  AI
+  USER
+
+  @@map("proposal_source")
+}
+
+enum ProposalStatus {
+  PENDING
+  APPLIED
+  REJECTED
+  STALE
+
+  @@map("proposal_status")
+}
+
+/// Exact field changes awaiting an owner's decision (ADR-0007).
+model ChangeProposal {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  projectId      String         @map("project_id") @db.Uuid
+  source         ProposalSource
+  title          String
+  rationale      String
+  /// Validated list of changes, each with the version it expects (docs/database.md).
+  changes        Json
+  assumptions    Json           @default("[]")
+  riskAnalysisId String?        @map("risk_analysis_id") @db.Uuid
+  provider       String?
+  status         ProposalStatus @default(PENDING)
+  createdById    String         @map("created_by_id") @db.Uuid
+  decidedById    String?        @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?      @map("decided_at") @db.Timestamptz(3)
+  appliedAt      DateTime?      @map("applied_at") @db.Timestamptz(3)
+  failureReason  String?        @map("failure_reason")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project      Project       @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  riskAnalysis RiskAnalysis? @relation(fields: [riskAnalysisId], references: [id], onDelete: SetNull)
+  createdBy    User          @relation("ProposalCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  decidedBy    User?         @relation("ProposalDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status, createdAt(sort: Desc)])
+  @@map("change_proposals")
 }

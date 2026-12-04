@@ -17,6 +17,8 @@ import { orgsRouter } from './modules/orgs/orgs.routes';
 import { createDependenciesService } from './modules/dependencies/dependencies.service';
 import { createOrgsService } from './modules/orgs/orgs.service';
 import { plannerRouter } from './modules/planner/planner.routes';
+import { insightsRouter } from './modules/insights/insights.routes';
+import { createInsightsService } from './modules/insights/insights.service';
 import { createPlannerService } from './modules/planner/planner.service';
 import { projectsRouter } from './modules/projects/projects.routes';
 import { createProjectsService } from './modules/projects/projects.service';
@@ -59,6 +61,7 @@ export function createApp({ config, db, logger, aiProvider }: AppDeps): Express 
   api.use('/health', healthRouter(db));
 
   const projects = createProjectsService(db);
+  const risks = createRisksService(db);
   const ai =
     aiProvider === undefined
       ? createAiService(db, config.ai)
@@ -74,8 +77,9 @@ export function createApp({ config, db, logger, aiProvider }: AppDeps): Express 
         projects,
         createTasksService(db),
         createDependenciesService(db),
-        createRisksService(db),
+        risks,
         db,
+        [insightsRouter(createInsightsService(db, ai, risks))],
       ),
     }),
   );

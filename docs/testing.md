@@ -171,7 +171,8 @@ apply' })`), the way assistive technology finds things, so the journeys also che
 danger colours were below 4.5:1 contrast on their tinted badges (now darker); the project
 header's `<dl>` wrapped its first label in an extra element, so screen readers couldn't pair it
 with its value; one dimmed "nothing" label was too faint. Automated checks find only part of
-the problems, so keyboard use was also checked by hand.
+the problems; a manual keyboard pass is listed in `docs/learning/m8.md` and hasn't been done
+yet.
 
 ## Mocking policy
 

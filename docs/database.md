@@ -294,7 +294,7 @@ _Created in M6_, with CHECKs that attempts are 1–10 and latency and token coun
 | Concern                          | Mechanism                                                        |
 | -------------------------------- | ---------------------------------------------------------------- |
 | Two edits to one task            | `version` column; `UPDATE ... WHERE id = ? AND version = ?`      |
-| Concurrent edges forming a cycle | `SELECT ... FROM projects WHERE id = ? FOR UPDATE` before check  |
+| Concurrent edges forming a cycle | `SELECT ... FROM projects WHERE id = ? FOR NO KEY UPDATE` first  |
 | Double approval                  | `SELECT ... FROM change_proposals ... FOR UPDATE` + status check |
 | Double plan accept               | conditional `UPDATE ... WHERE status = 'DRAFT'`                  |
 

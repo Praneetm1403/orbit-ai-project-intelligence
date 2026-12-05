@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { ConfigError, loadConfig } from './config/env';
 import { createDb } from './lib/db';
@@ -17,7 +18,13 @@ function main(): void {
 
   const logger = createLogger(config);
   const db = createDb(config.databaseUrl);
-  const app = createApp({ config, db, logger });
+  // In production the API also serves the web build. dist/server.js → ../../web/dist.
+  const webDir =
+    config.webDistDir ??
+    (config.nodeEnv === 'production'
+      ? fileURLToPath(new URL('../../web/dist', import.meta.url))
+      : undefined);
+  const app = createApp({ config, db, logger, webDir });
 
   const server = app.listen(config.port, () => {
     logger.info({ port: config.port, env: config.nodeEnv }, 'api listening');

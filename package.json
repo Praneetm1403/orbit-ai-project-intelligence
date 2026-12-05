@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev -w @orbit/api\" \"npm run dev -w @orbit/web\"",
     "build": "npm run build -w @orbit/web && npm run build -w @orbit/api",
+    "start:prod": "npm run db:deploy -w @orbit/api && npm run start -w @orbit/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",

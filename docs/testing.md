@@ -129,6 +129,23 @@ until it is, its tests and the proposal integration tests fail.
 Totals after M7: **169 unit/component tests (31 engine, 53 shared, 60 API, 25 web), 105
 integration tests.**
 
+## What M8 tests cover (production hardening)
+
+| File                                    | Tests | Highlights                                                                                                                                                                                                                                 |
+| --------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `api/middleware/web.test.ts`            | 8     | Deep links get `index.html` (never cached); hashed assets cached for a year; a missing asset is a 404, not HTML; `/api` untouched; refuses to start without a build; strict CSP (no unsafe scripts), anti-framing; HSTS only in production |
+| `web/components/ErrorBoundary.test.tsx` | 4     | A crash shows a way out (no internals); "Orbit has been updated" for stale code after a release; resets on navigation                                                                                                                      |
+| `web/lib/queryClient.test.ts`           | 6     | Any 401 UNAUTHENTICATED (query or change) signs out locally, a wrong password doesn't; 4xx not retried; the return path after sign-in can't leave Orbit                                                                                    |
+| `api/modules/tasks/tasks.int.test.ts`   | +1    | **A removal never deadlocks with an assignment in flight:** forces the lock order that once deadlocked in CI; the existing race test now also checks both status codes                                                                     |
+| `web/features/auth/LoginPage.test.tsx`  | +0    | Redirect now remembers the page ("Sign in to pick up where you left off.")                                                                                                                                                                 |
+
+Also checked by hand on a local production build (`docs/deployment.md`): every screen under
+the CSP with no violations, the graph view's lazy-loaded code, session expiry → sign-in → back
+to the same tab.
+
+Totals after M8 (hardening): **187 unit/component tests (31 engine, 53 shared, 68 API, 35
+web), 106 integration tests.**
+
 ## Mocking policy
 
 - Unit tests replace external dependencies with small fakes (e.g. a fake DB with only `$queryRaw`).

@@ -5,9 +5,11 @@ import type { Db } from './lib/db';
 import type { Logger } from './lib/logger';
 import './lib/context';
 import { authenticate } from './middleware/auth';
+import { securityHeaders } from './middleware/headers';
 import { apiNotFound, errorHandler } from './middleware/error-handler';
 import { requestLogger } from './middleware/request-logger';
 import { requireJsonBody } from './middleware/security';
+import { webRouter } from './middleware/web';
 import { createAiService } from './modules/ai/ai.service';
 import type { LlmProvider } from './modules/ai/provider';
 import { authRouter } from './modules/auth/auth.routes';
@@ -31,6 +33,8 @@ export type AppDeps = {
   logger: Logger;
   /** Overrides the provider chosen by config (tests pass a scripted mock). */
   aiProvider?: LlmProvider | null;
+  /** The built web app (apps/web/dist) to serve next to /api; production only. */
+  webDir?: string;
 };
 
 /**
@@ -41,18 +45,20 @@ export type AppDeps = {
  * so route code can simply `throw`.
  *
  * Middleware order matters — each request passes through, top to bottom:
- *   request id + logging → JSON-only check → body parser → cookies
- *   → health (public, never touches sessions)
- *   → authenticate (reads session cookie, sets req.auth if valid)
- *   → feature routers → 404 → error handler
+ *   request id + logging → security headers → JSON-only check → body parser → cookies
+ *   → /api: health (public, never touches sessions)
+ *           → authenticate (reads session cookie, sets req.auth if valid)
+ *           → feature routers → 404
+ *   → the web app (production: files, and index.html for deep links) → error handler
  */
-export function createApp({ config, db, logger, aiProvider }: AppDeps): Express {
+export function createApp({ config, db, logger, aiProvider, webDir }: AppDeps): Express {
   const app = express();
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // behind one proxy in production (Render), for correct client IPs
 
   app.use(requestLogger(logger));
+  app.use(securityHeaders({ production: config.nodeEnv === 'production' }));
   app.use(requireJsonBody);
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
@@ -86,6 +92,7 @@ export function createApp({ config, db, logger, aiProvider }: AppDeps): Express 
   api.use(apiNotFound);
 
   app.use('/api', api);
+  if (webDir) app.use(webRouter(webDir));
   app.use(errorHandler);
 
   return app;

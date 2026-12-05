@@ -6,6 +6,18 @@ import { ApiError, api } from '../../lib/api';
 export const meQueryKey = ['auth', 'me'] as const;
 
 /**
+ * Where to go after signing in: the page the user was sent away from (RequireAuth stores it
+ * in the location state), or home. Only paths inside Orbit are accepted: "//evil.example"
+ * or "https://…" would be an open redirect.
+ */
+export function returnPath(state: unknown): string {
+  const from =
+    typeof state === 'object' && state !== null && 'from' in state ? state.from : undefined;
+  if (typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')) return from;
+  return '/';
+}
+
+/**
  * The signed-in user and their workspaces, or `null` when signed out.
  * A 401 is an expected answer ("not signed in"), not an error.
  */

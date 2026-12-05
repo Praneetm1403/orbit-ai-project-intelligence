@@ -61,5 +61,7 @@ describe('RequireAuth', () => {
     );
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.queryByText('secret page')).not.toBeInTheDocument();
+    // It remembers the page, so signing in can return there.
+    expect(screen.getByText('Sign in to pick up where you left off.')).toBeInTheDocument();
   });
 });

@@ -28,7 +28,7 @@ Describes what is implemented. Limitations are listed honestly at the end.
 - Targets are scoped too: changing a member's role looks the target up _within the caller's
   workspace_, so a real user id from another tenant still returns 404 (tested).
 - **Last owner:** a workspace always keeps at least one OWNER. Role changes and removals lock the
-  organization row (`SELECT … FOR UPDATE`) first, so two owners demoting each other at the same
+  organization row (`SELECT … FOR NO KEY UPDATE`) first, so two owners demoting each other at the same
   moment can't leave zero owners (tested concurrently).
 - **Invite codes** are 128-bit random values, visible only to OWNERs, and replaceable. Replacing a
   code invalidates the old one immediately.
@@ -84,6 +84,23 @@ Describes what is implemented. Limitations are listed honestly at the end.
 - **Access:** generating, reading, accepting and discarding drafts need `plan.generate`
   (Owner or Member); drafts are visible only to their author, and other workspaces get 404.
 
+## Security headers (M8)
+
+`middleware/headers.ts` (helmet) on every response:
+
+- **Content Security Policy:** scripts, fonts and connections only from Orbit's own origin;
+  no inline scripts, no `eval`, no CDNs; no plugins (`object-src 'none'`); no framing by other
+  sites (`frame-ancestors 'none'`); forms post only to Orbit. Inline `style` attributes are
+  allowed because React uses them for small dynamic values; they can't run code. Checked
+  against every screen on a local production build: no violations.
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options`, and in
+  production HSTS (one year) plus `upgrade-insecure-requests`.
+
+**Session expiry in the web app:** any `401 UNAUTHENTICATED` (expired session, or signed out in
+another tab) clears the cached user and sends the person to sign-in, which then returns them to
+the page they were on. The return path must start with a single `/`, so it can't be turned into
+an open redirect. Signing in also drops every cached response from the previous session.
+
 ## Explanations and proposals (M7)
 
 - **Evidence only:** the AI receives the engine's findings, the forecast and task fields
@@ -112,4 +129,3 @@ Describes what is implemented. Limitations are listed honestly at the end.
 | Fixed session expiry, no "sign out everywhere" UI | A stolen cookie works until expiry or logout                                | Sliding expiry; revoke-all endpoint  |
 | Invite code is a shared secret                    | Anyone holding it can join as MEMBER                                        | Per-person, expiring invites         |
 | No Postgres Row-Level Security                    | Isolation relies on application queries (heavily tested) plus FKs           | RLS policies (ADR-0006)              |
-| No CSP / security headers yet                     | Less defense in depth against XSS                                           | Add `helmet` with a CSP in M8        |

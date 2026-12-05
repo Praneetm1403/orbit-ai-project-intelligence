@@ -343,9 +343,11 @@ export function createInsightsService(db: Db, ai: AiService, risks: RisksService
           await tx.$queryRaw`
             SELECT id FROM tasks
             WHERE id = ANY(${taskIds}::uuid[]) AND project_id = ${projectId}::uuid
-            ORDER BY id FOR UPDATE`;
+            ORDER BY id FOR NO KEY UPDATE`;
         }
-        await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId}::uuid FOR UPDATE`;
+        // NO KEY UPDATE: blocks other writers of these rows, but not foreign-key checks from
+        // rows that merely reference them (activity events, links), which could deadlock.
+        await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId}::uuid FOR NO KEY UPDATE`;
 
         const [taskRows, project] = await Promise.all([
           tx.task.findMany({ where: { id: { in: taskIds }, projectId } }),

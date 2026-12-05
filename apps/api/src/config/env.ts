@@ -39,6 +39,11 @@ const envSchema = z
     AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(30_000),
     /** Max AI calls per workspace per hour (counted from ai_requests). */
     AI_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(30),
+    /**
+     * Where the built web app is. In production it defaults to apps/web/dist, next to the API
+     * build. Set it to serve the web app in other environments.
+     */
+    WEB_DIST_DIR: z.string().trim().min(1).optional(),
   })
   .refine((e) => e.AI_PROVIDER !== 'gemini' || Boolean(e.GEMINI_API_KEY), {
     message: 'GEMINI_API_KEY is required when AI_PROVIDER is gemini',
@@ -64,6 +69,8 @@ export type Config = {
   /** Cookies get the Secure flag (HTTPS only) in production. */
   secureCookies: boolean;
   ai: AiConfig;
+  /** Built web app to serve; undefined means "the default for this environment". */
+  webDistDir?: string;
 };
 
 export class ConfigError extends Error {
@@ -91,6 +98,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     authRateLimit: { windowMs: 15 * 60 * 1000, max: e.AUTH_RATE_LIMIT_MAX },
     secureCookies: e.NODE_ENV === 'production',
     ai: aiConfig(e),
+    webDistDir: e.WEB_DIST_DIR,
   };
 }
 

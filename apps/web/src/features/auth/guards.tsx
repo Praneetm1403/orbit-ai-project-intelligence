@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Alert, Spinner } from '../../components/ui';
 import { errorMessage } from '../../lib/api';
-import { useMe } from './session';
+import { returnPath, useMe } from './session';
 
 function FullPage({ children }: { children: ReactNode }) {
   return <div className="flex min-h-screen items-center justify-center px-4">{children}</div>;
@@ -29,13 +29,20 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       </FullPage>
     );
   }
-  if (!me.data) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!me.data) {
+    const from = location.pathname + location.search;
+    return <Navigate to="/login" replace state={{ from }} />;
+  }
   return <>{children}</>;
 }
 
-/** Sign-in and registration pages: send already-signed-in users onward. */
+/**
+ * Sign-in and registration pages: send already-signed-in users onward, back to the page they
+ * were on if their session had expired there.
+ */
 export function RedirectIfAuthed({ children }: { children: ReactNode }) {
   const me = useMe();
+  const location = useLocation();
   if (me.isPending) {
     return (
       <FullPage>
@@ -43,7 +50,7 @@ export function RedirectIfAuthed({ children }: { children: ReactNode }) {
       </FullPage>
     );
   }
-  if (me.data) return <Navigate to="/" replace />;
+  if (me.data) return <Navigate to={returnPath(location.state)} replace />;
   return <>{children}</>;
 }
 

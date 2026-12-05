@@ -35,9 +35,14 @@ const dependencyExists = () =>
  * at the same moment would each see a graph without the other's edge, both pass, and together
  * form a cycle. With this lock the second request waits, then re-reads the edges including
  * the first one's, and is rejected. Other projects aren't affected.
+ *
+ * NO KEY UPDATE, not UPDATE: it still serializes dependency changes, but doesn't block the
+ * foreign-key checks of rows that reference the project (activity events, new tasks). With
+ * FOR UPDATE, linking could deadlock with a task being deleted at the same moment (see
+ * lockOrganization in orgs.service.ts for the same problem, found by CI).
  */
 async function lockProject(tx: Tx, projectId: string): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId}::uuid FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId}::uuid FOR NO KEY UPDATE`;
 }
 
 export function createDependenciesService(db: Db) {

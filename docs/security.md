@@ -28,7 +28,7 @@ Describes what is implemented. Limitations are listed honestly at the end.
 - Targets are scoped too: changing a member's role looks the target up _within the caller's
   workspace_, so a real user id from another tenant still returns 404 (tested).
 - **Last owner:** a workspace always keeps at least one OWNER. Role changes and removals lock the
-  organization row (`SELECT … FOR UPDATE`) first, so two owners demoting each other at the same
+  organization row (`SELECT … FOR NO KEY UPDATE`) first, so two owners demoting each other at the same
   moment can't leave zero owners (tested concurrently).
 - **Invite codes** are 128-bit random values, visible only to OWNERs, and replaceable. Replacing a
   code invalidates the old one immediately.

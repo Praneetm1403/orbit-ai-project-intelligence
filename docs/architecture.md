@@ -137,8 +137,10 @@ thousands of tasks), so this avoids per-node database round-trips.
 Cost: O(V + E) worst case.
 
 **Race condition.** Two concurrent requests could each add an edge that is safe alone but
-forms a cycle together. The service therefore takes `SELECT ... FROM projects WHERE id = ? FOR UPDATE`
+forms a cycle together. The service therefore takes `SELECT ... FROM projects WHERE id = ? FOR NO KEY UPDATE`
 inside the transaction before checking, which serializes dependency writes _per project_.
+(`NO KEY UPDATE` rather than `UPDATE`: it doesn't block foreign-key checks from rows that
+reference the project, which could otherwise deadlock; see docs/learning/m2.md.)
 
 **Scheduling model** (documented assumptions, ADR-0005):
 
@@ -220,7 +222,7 @@ Approve = validate + apply in **one transaction**:
 1. `SELECT ... FROM change_proposals WHERE id=? FOR UPDATE` — a concurrent approval blocks
    here until the first commits; if status is no longer `PENDING`, return the current state
    without applying anything (exactly-once).
-2. Lock referenced tasks `FOR UPDATE`; compare each `expectedVersion`; mismatch → status `STALE`, 409.
+2. Lock referenced tasks `FOR NO KEY UPDATE`, in id order; compare each `expectedVersion`; mismatch → status `STALE`, 409.
 3. Re-run validation (dates, assignee membership, permissions of the approver).
 4. Apply changes, bump versions, write activity events, set `APPLIED`, `approvedById`, `appliedAt`.
 5. Any error → transaction rolls back; proposal stays `PENDING`.

@@ -32,9 +32,17 @@ const lastOwner = () =>
  * both updates succeed, leaving zero owners. Taking this lock first makes concurrent
  * membership changes in the same workspace run one after another, so the second one sees
  * the first one's result.
+ *
+ * Why NO KEY UPDATE and not UPDATE: inserting any row that references the workspace (every
+ * activity event does) makes PostgreSQL take a KEY SHARE lock on the workspace row, to check
+ * the foreign key. FOR UPDATE blocks that; FOR NO KEY UPDATE doesn't, but still blocks other
+ * membership changes. With FOR UPDATE, removing a member deadlocked with an assignment in
+ * flight: the removal waited for the assignment's lock on the membership, while the
+ * assignment, writing its activity event, waited for the removal's lock on the workspace.
+ * (Found by CI; reproduced by "a removal never deadlocks…" in tasks.int.test.ts.)
  */
 async function lockOrganization(tx: Tx, organizationId: string): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM organizations WHERE id = ${organizationId}::uuid FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM organizations WHERE id = ${organizationId}::uuid FOR NO KEY UPDATE`;
 }
 
 async function countOwners(tx: Tx, organizationId: string): Promise<number> {

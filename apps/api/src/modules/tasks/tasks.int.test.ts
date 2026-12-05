@@ -213,14 +213,47 @@ describe('assignees', () => {
     const member = await addMember(app, owner.agent, ws, 'member@example.com');
     const { body } = await owner.agent.post(tasks).send({ title: 'T' });
 
-    await Promise.all([
+    const [assigned, removed] = await Promise.all([
       owner.agent.patch(`${tasks}/${body.task.id}`).send({ version: 1, assigneeId: member.userId }),
       owner.agent.delete(`/api/orgs/acme/members/${member.userId}`),
     ]);
+    expect(removed.status).toBe(204); // the removal always succeeds
+    expect([200, 400]).toContain(assigned.status); // the assignment wins (then is undone) or loses
 
     const row = await db.task.findUniqueOrThrow({ where: { id: body.task.id } });
     const stillMember = await db.membership.count({ where: { userId: member.userId } });
     expect(stillMember).toBe(0);
     expect(row.assigneeId).toBeNull();
+  });
+
+  it('a removal never deadlocks with an assignment in flight (forced interleaving)', async () => {
+    // The race above depends on timing; this forces the order that once deadlocked in CI.
+    const { owner, ws } = await setup();
+    const member = await addMember(app, owner.agent, ws, 'member@example.com');
+    const org = await db.organization.findUniqueOrThrow({ where: { slug: 'acme' } });
+    const membership = await db.membership.findFirstOrThrow({ where: { userId: member.userId } });
+
+    let removal: Promise<{ status: number }> | undefined;
+    await db.$transaction(
+      async (tx) => {
+        // An assignment in flight has checked the membership and holds a SHARE lock on it...
+        await tx.$queryRaw`SELECT id FROM memberships WHERE id = ${membership.id}::uuid FOR SHARE`;
+        removal = owner.agent.delete(`/api/orgs/acme/members/${member.userId}`).then((r) => r);
+        await new Promise((r) => setTimeout(r, 500)); // the removal now waits for that lock
+        // ...and then records its activity event, which references the workspace row.
+        await tx.activityEvent.create({
+          data: {
+            organizationId: org.id,
+            eventType: 'task.updated',
+            entityType: 'task',
+            entityId: membership.id,
+          },
+        });
+      },
+      { timeout: 10_000 },
+    );
+
+    expect((await removal)?.status).toBe(204);
+    expect(await db.membership.count({ where: { id: membership.id } })).toBe(0);
   });
 });

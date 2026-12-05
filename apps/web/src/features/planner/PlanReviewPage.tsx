@@ -518,7 +518,7 @@ function TaskRow({
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
             <span className="text-muted">Waits for</span>
-            {waitsFor.length === 0 ? <span className="text-muted/70">nothing</span> : null}
+            {waitsFor.length === 0 ? <span className="text-muted">nothing</span> : null}
             {waitsFor.map((key) => (
               <span
                 key={key}

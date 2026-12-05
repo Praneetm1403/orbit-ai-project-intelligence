@@ -353,17 +353,18 @@ export function ProjectPage() {
           </div>
         </div>
         <dl className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-border pt-5 text-sm">
-          <div className="flex items-center gap-3">
-            <ProgressRing
-              value={p.taskCounts.total ? (p.taskCounts.done / p.taskCounts.total) * 100 : 0}
-              label="Tasks done"
-            />
-            <div>
-              <dt className="text-xs text-muted">Progress</dt>
-              <dd className="font-medium">
-                {p.taskCounts.done} of {p.taskCounts.total} tasks done
-              </dd>
-            </div>
+          {/* A <dl> group may only hold <dt>/<dd>, so the ring is a second <dd>, placed by grid. */}
+          <div className="grid grid-cols-[auto_1fr] items-center gap-x-3">
+            <dt className="col-start-2 text-xs text-muted">Progress</dt>
+            <dd className="col-start-2 font-medium">
+              {p.taskCounts.done} of {p.taskCounts.total} tasks done
+            </dd>
+            <dd className="col-start-1 row-span-2 row-start-1">
+              <ProgressRing
+                value={p.taskCounts.total ? (p.taskCounts.done / p.taskCounts.total) * 100 : 0}
+                label="Tasks done"
+              />
+            </dd>
           </div>
           <div>
             <dt className="text-xs text-muted">Start</dt>

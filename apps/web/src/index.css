@@ -27,9 +27,11 @@
   --color-accent: #5b4bea;
   --color-accent-2: #3d7bf2;
   --color-accent-ink: #ffffff;
-  --color-ok: #0f8f66;
-  --color-warn: #b26b00;
-  --color-danger: #d1334f;
+  /* Status colours are dark enough for 4.5:1 text contrast (WCAG AA), even on their own
+     tinted badges; checked by e2e/accessibility.spec.ts. */
+  --color-ok: #076b4c;
+  --color-warn: #855000;
+  --color-danger: #ad1f3e;
 
   --animate-rise: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-pop: pop 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;

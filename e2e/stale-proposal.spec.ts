@@ -1,8 +1,3 @@
-import { expect, test } from '@playwright/test';
-import { LATE_PROJECT, MAX, OLIVIA, openProject, resetDemoData, signIn } from './support';
-
-test.beforeEach(() => resetDemoData());
-
 /*
  * YOUR M8 ASSIGNMENT (docs/learning/m8.md): the stale proposal, end to end.
  *
@@ -29,7 +24,13 @@ test.beforeEach(() => resetDemoData());
  *
  * Remove `.fixme` when you start. It marks the test as "known unfinished", so it's skipped.
  */
-test.fixme('a proposal goes out of date when its task is edited first, and nothing is applied', async ({
+
+import { expect, test } from '@playwright/test';
+import { LATE_PROJECT, MAX, OLIVIA, openProject, resetDemoData, signIn } from './support';
+
+test.beforeEach(() => resetDemoData());
+
+test('a proposal goes out of date when its task is edited first, and nothing is applied', async ({
   page,
   browser,
 }) => {
@@ -37,8 +38,74 @@ test.fixme('a proposal goes out of date when its task is edited first, and nothi
   await signIn(page, OLIVIA);
   await openProject(page, LATE_PROJECT);
 
-  // Steps 2–5: your code here.
-  void browser;
-  void MAX;
-  await expect(page).toHaveURL(/./);
+  await page.getByRole('tab', { name: 'Risks' }).click();
+  await page.getByRole('button', { name: 'Suggest a fix' }).first().click();
+
+  await expect(page).toHaveURL(/view=proposals/);
+  await expect(page.getByText('Waiting for an owner')).toBeVisible();
+
+  const taskTitle = 'Payments integration';
+
+  await expect(page.getByRole('row').filter({ hasText: taskTitle }).first()).toBeVisible();
+
+  // Step 2: Max edits the same task in a separate session.
+  const maxPage = await browser.newPage();
+
+  await signIn(maxPage, MAX);
+  await openProject(maxPage, LATE_PROJECT);
+
+  await maxPage.getByRole('tab', { name: 'Board' }).click();
+  await maxPage.getByRole('button', { name: taskTitle }).click();
+
+  const editor = maxPage.getByRole('dialog');
+  await expect(editor).toBeVisible();
+
+  const priority = editor.getByLabel('Priority');
+  await expect(priority).toHaveValue('URGENT');
+  await priority.selectOption('HIGH');
+
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await expect(editor).not.toBeVisible();
+
+  // Step 3: Olivia reloads and sees the stale warning.
+  await page.reload();
+
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ hasText: taskTitle })
+      .filter({ hasText: /changed since/i })
+      .first(),
+  ).toBeVisible();
+
+  // Step 4: Olivia attempts to approve the stale proposal.
+  await page
+    .getByRole('button', {
+      name: /^Approve and apply/,
+    })
+    .click();
+
+  await page
+    .getByRole('dialog')
+    .getByRole('button', {
+      name: 'Approve and apply',
+    })
+    .click();
+
+  await expect(
+    page.getByRole('alert').filter({
+      hasText: `${taskTitle}” was changed after this proposal was made.`,
+    }),
+  ).toBeVisible();
+
+  await expect(page.getByText('Out of date', { exact: true })).toBeVisible();
+
+  // Step 5: Verify nothing was applied.
+  await page.getByRole('tab', { name: 'Activity' }).click();
+  // Wait for the feed: Max's edit must be there...
+  await expect(page.getByText(`Max Member updated “${taskTitle}”`)).toBeVisible();
+  // ...then prove the proposal's changes are not.
+  await expect(page.getByText('(from an approved proposal)')).toHaveCount(0);
+
+  await maxPage.close();
 });

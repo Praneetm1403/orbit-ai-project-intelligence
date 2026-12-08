@@ -144,8 +144,7 @@ the CSP with no violations, the graph view's lazy-loaded code, session expiry �
 to the same tab.
 
 Totals after M8 (hardening): **187 unit/component tests (31 engine, 53 shared, 68 API, 35
-web), 106 integration tests.** Plus 12 end-to-end journeys and accessibility scans (and
-your stale-proposal journey).
+web), 106 integration tests.** Plus 13 end-to-end journeys, including the accessibility scans.
 
 ## End-to-end tests (M8)
 
@@ -161,7 +160,7 @@ report and traces when something fails.
 | `planner.spec.ts`        | Plan with AI from an example brief → review with the forecast → accept → a real project with its tasks and history                                                                                                           |
 | `proposals.spec.ts`      | Explain the risks (Demo AI) → suggest a fix → approve after confirming → applied, with "(from an approved proposal)" in the activity                                                                                         |
 | `roles.spec.ts`          | A viewer changes nothing; a member suggests but can't approve, an owner can; another workspace's URL shows "Workspace not found"                                                                                             |
-| `stale-proposal.spec.ts` | **Your assignment** (`docs/learning/m8.md`): a task edited by someone else first makes the proposal out of date and nothing is applied. Skipped (`fixme`) until written                                                      |
+| `stale-proposal.spec.ts` | Written by the project owner (`docs/learning/m8.md`): Max edits a task in his own session, Olivia's approval of the proposal is refused as out of date, and the activity shows Max's edit but nothing from the proposal      |
 | `accessibility.spec.ts`  | axe-core, WCAG 2.1 A + AA, on every main screen (public pages, project list, all six project tabs, the editor dialog, members, planner, plan review) in **both** themes, with reduced motion so text isn't measured mid-fade |
 
 Every locator is a role and an accessible name (`getByRole('button', { name: 'Approve and

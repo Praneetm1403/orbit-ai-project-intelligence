@@ -42,7 +42,8 @@ plans, and requires human approval before any recommended change is applied.
 **M8 (in progress):** production-ready build: the API serves the web app from one origin,
 with security headers and a Content Security Policy; a crash screen instead of a blank page;
 expired sessions return you to sign-in and back. Deployment (Render + Neon, free tiers, demo AI)
-is described in [`docs/deployment.md`](docs/deployment.md). End-to-end tests are next. See
+is described in [`docs/deployment.md`](docs/deployment.md). Browser journeys (Playwright) and
+accessibility scans (axe, WCAG 2.1 AA, both themes) run in CI. Deployment is next. See
 [`docs/plan.md`](docs/plan.md).
 
 ## Prerequisites
@@ -119,17 +120,18 @@ billing for that Google project.
 
 ## Commands
 
-| Command              | What it does                                                |
-| -------------------- | ----------------------------------------------------------- |
-| `npm run dev`        | API (watch mode) + web dev server                           |
-| `npm run check`      | Format check, lint, typecheck, unit tests                   |
-| `npm test`           | Unit and component tests                                    |
-| `npm run test:int`   | Migrate `orbit_test`, then run integration tests against it |
-| `npm run build`      | Production build of web and API                             |
-| `npm run db:migrate` | Create/apply migrations in development                      |
-| `npm run db:seed`    | Create the demo data (`-- --reset` to replace it)           |
-| `npm run db:studio`  | Browse the dev database in Prisma Studio                    |
-| `npm run format`     | Format all files with Prettier                              |
+| Command              | What it does                                                                                                                      |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`        | API (watch mode) + web dev server                                                                                                 |
+| `npm run check`      | Format check, lint, typecheck, unit tests                                                                                         |
+| `npm test`           | Unit and component tests                                                                                                          |
+| `npm run test:int`   | Migrate `orbit_test`, then run integration tests against it                                                                       |
+| `npm run test:e2e`   | Build, then run the browser journeys and accessibility scans (creates `orbit_e2e`; first time: `npx playwright install chromium`) |
+| `npm run build`      | Production build of web and API                                                                                                   |
+| `npm run db:migrate` | Create/apply migrations in development                                                                                            |
+| `npm run db:seed`    | Create the demo data (`-- --reset` to replace it)                                                                                 |
+| `npm run db:studio`  | Browse the dev database in Prisma Studio                                                                                          |
+| `npm run format`     | Format all files with Prettier                                                                                                    |
 
 ## Git workflow
 

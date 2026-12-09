@@ -10,7 +10,7 @@ Only tests that exist are listed here. Counts are updated when tests are added.
 | Unit (shared)     | Vitest                               | `packages/shared/src/**/*.test.ts` | No                 | `npm test -w @orbit/shared` |
 | Component (web)   | Vitest + Testing Library + jsdom     | `apps/web/src/**/*.test.tsx`       | No                 | `npm test -w @orbit/web`    |
 | Integration (API) | Vitest + Supertest + real PostgreSQL | `apps/api/src/**/*.int.test.ts`    | Yes (`orbit_test`) | `npm run test:int`          |
-| End-to-end        | Playwright                           | `e2e/`                             | Yes                | _added in M8_               |
+| End-to-end        | Playwright + axe-core                | `e2e/`                             | Yes (`orbit_e2e`)  | `npm run test:e2e`          |
 
 `npm test` at the root runs every unit and component test. `npm run check` runs formatting,
 lint, typecheck and unit tests: the same gates as CI, minus integration tests and the build.
@@ -144,7 +144,34 @@ the CSP with no violations, the graph view's lazy-loaded code, session expiry �
 to the same tab.
 
 Totals after M8 (hardening): **187 unit/component tests (31 engine, 53 shared, 68 API, 35
-web), 106 integration tests.**
+web), 106 integration tests.** Plus 13 end-to-end journeys, including the accessibility scans.
+
+## End-to-end tests (M8)
+
+A real browser (Chromium) against the **production build**: the same server, security headers
+and CSP that Render runs, on its own database `orbit_e2e` (created and migrated by
+`e2e/global-setup.ts`, then filled with the demo data), with Orbit's demo AI. Tests run one at
+a time, because several reset the demo data. CI runs them in a separate job and keeps the
+report and traces when something fails.
+
+| Journey (`e2e/`)         | What a user does                                                                                                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accounts.spec.ts`       | Sign up → create a workspace → empty project list; a deep link while signed out → sign in → back to that page; sign out ends the session; a wrong password is refused                                                        |
+| `planner.spec.ts`        | Plan with AI from an example brief → review with the forecast → accept → a real project with its tasks and history                                                                                                           |
+| `proposals.spec.ts`      | Explain the risks (Demo AI) → suggest a fix → approve after confirming → applied, with "(from an approved proposal)" in the activity                                                                                         |
+| `roles.spec.ts`          | A viewer changes nothing; a member suggests but can't approve, an owner can; another workspace's URL shows "Workspace not found"                                                                                             |
+| `stale-proposal.spec.ts` | Written by the project owner (`docs/learning/m8.md`): Max edits a task in his own session, Olivia's approval of the proposal is refused as out of date, and the activity shows Max's edit but nothing from the proposal      |
+| `accessibility.spec.ts`  | axe-core, WCAG 2.1 A + AA, on every main screen (public pages, project list, all six project tabs, the editor dialog, members, planner, plan review) in **both** themes, with reduced motion so text isn't measured mid-fade |
+
+Every locator is a role and an accessible name (`getByRole('button', { name: 'Approve and
+apply' })`), the way assistive technology finds things, so the journeys also check labels.
+
+**What the first accessibility run found and fixed:** the light theme's success, warning and
+danger colours were below 4.5:1 contrast on their tinted badges (now darker); the project
+header's `<dl>` wrapped its first label in an extra element, so screen readers couldn't pair it
+with its value; one dimmed "nothing" label was too faint. Automated checks find only part of
+the problems; a manual keyboard pass is listed in `docs/learning/m8.md` and hasn't been done
+yet.
 
 ## Mocking policy
 

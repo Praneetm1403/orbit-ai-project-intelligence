@@ -17,6 +17,7 @@
     "postinstall": "prisma generate"
   },
   "devDependencies": {
+    "@types/compression": "^1.8.1",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.7",
@@ -33,6 +34,7 @@
     "@orbit/risk-engine": "^0.0.0",
     "@orbit/shared": "^0.0.0",
     "@prisma/client": "^6.19.3",
+    "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",

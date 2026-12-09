@@ -3,6 +3,7 @@ import {
   useId,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -367,29 +368,83 @@ export function EmptyState({
 }
 
 /** Segmented control used for the project view tabs. */
+const tabId = (prefix: string, id: string) => `${prefix}-tab-${id}`;
+const panelId = (prefix: string) => `${prefix}-panel`;
+
+/** The element showing the selected tab's content. `idPrefix` must match its `Tabs`. */
+export function TabPanel({
+  idPrefix,
+  value,
+  children,
+}: {
+  idPrefix: string;
+  value: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="tabpanel"
+      id={panelId(idPrefix)}
+      aria-labelledby={tabId(idPrefix, value)}
+      className="space-y-6"
+    >
+      {children}
+    </div>
+  );
+}
+
 export function Tabs<T extends string>({
   label,
   items,
   value,
   onChange,
+  idPrefix,
 }: {
   label: string;
   items: readonly { id: T; label: string }[];
   value: T;
   onChange: (id: T) => void;
+  /** Links the tabs to their `TabPanel`. */
+  idPrefix: string;
 }) {
+  // One Tab stop for the whole list; the arrow keys (and Home/End) pick a tab, which is
+  // shown straight away (WAI-ARIA "tabs with automatic activation").
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = items.findIndex((item) => item.id === value);
+    const next =
+      e.key === 'ArrowRight'
+        ? (i + 1) % items.length
+        : e.key === 'ArrowLeft'
+          ? (i - 1 + items.length) % items.length
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? items.length - 1
+              : null;
+    const target = next === null ? undefined : items[next];
+    if (!target) return;
+    e.preventDefault();
+    onChange(target.id);
+    e.currentTarget
+      .querySelector<HTMLElement>(`#${CSS.escape(tabId(idPrefix, target.id))}`)
+      ?.focus();
+  };
   return (
     <div
       role="tablist"
       aria-label={label}
+      onKeyDown={onKeyDown}
       className="glass inline-flex max-w-full gap-1 overflow-x-auto rounded-xl p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {items.map((item) => (
         <button
           key={item.id}
+          id={tabId(idPrefix, item.id)}
           role="tab"
           type="button"
           aria-selected={value === item.id}
+          aria-controls={panelId(idPrefix)}
+          tabIndex={value === item.id ? 0 : -1}
           onClick={() => onChange(item.id)}
           className={`rounded-lg px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-accent ${
             value === item.id

@@ -3,6 +3,11 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 /**
  * A modal built on the native <dialog> element (focus trap, Escape to close, announced as a
  * modal). The parent owns `open`; Escape calls `onClose` rather than closing by itself.
+ *
+ * Focus: opening puts it on the first control (the Close button), as <dialog> does; closing
+ * gives it back to whatever had it before, usually the button that opened the dialog, so a
+ * keyboard user carries on from where they were. (Not on the first form field: the Enter that
+ * opened the dialog would then submit its form.)
  */
 export function Modal({
   open,
@@ -22,9 +27,17 @@ export function Modal({
 
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal?.();
-    if (!open && dialog.open) dialog.close();
+    if (!dialog || !open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!dialog.open) dialog.showModal?.();
+    return () => {
+      if (dialog.open) dialog.close();
+      // Only if focus would otherwise be lost: don't pull it back from somewhere the user
+      // has since moved to (e.g. a confirmation that opened from inside this dialog).
+      const lost =
+        document.activeElement === document.body || dialog.contains(document.activeElement);
+      if (opener?.isConnected && lost) opener.focus();
+    };
   }, [open]);
 
   return (

@@ -265,6 +265,6 @@ before start. CI on GitHub Actions with a Postgres service container.
 
 _As built (M8):_ `render.yaml` describes the service; `middleware/web.ts` serves the build
 (hashed assets cached for a year, `index.html` never cached, deep links get `index.html`, `/api`
-untouched); `middleware/headers.ts` adds helmet with a strict CSP. Free instances have no
+untouched); `middleware/headers.ts` adds helmet with a strict CSP. Responses are gzipped (`compression`): measured in `docs/benchmarks.md`, it cut the first page load from 636 kB to 242 kB. Free instances have no
 pre-deploy step, so `npm run start:prod` runs the migrations and then the server. Details and
 free-tier limits: [`deployment.md`](deployment.md).

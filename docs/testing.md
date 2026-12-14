@@ -143,8 +143,9 @@ Also checked by hand on a local production build (`docs/deployment.md`): every s
 the CSP with no violations, the graph view's lazy-loaded code, session expiry → sign-in → back
 to the same tab.
 
-Totals after M8 (hardening): **187 unit/component tests (31 engine, 53 shared, 68 API, 35
-web), 106 integration tests.** Plus 13 end-to-end journeys, including the accessibility scans.
+Totals after M8 (benchmarks and keyboard pass): **192 unit/component tests (31 engine, 53
+shared, 69 API, 39 web), 106 integration tests.** Plus 14 end-to-end journeys, including the
+accessibility scans and the keyboard journey.
 
 ## End-to-end tests (M8)
 
@@ -161,6 +162,7 @@ report and traces when something fails.
 | `proposals.spec.ts`      | Explain the risks (Demo AI) → suggest a fix → approve after confirming → applied, with "(from an approved proposal)" in the activity                                                                                         |
 | `roles.spec.ts`          | A viewer changes nothing; a member suggests but can't approve, an owner can; another workspace's URL shows "Workspace not found"                                                                                             |
 | `stale-proposal.spec.ts` | Written by the project owner (`docs/learning/m8.md`): Max edits a task in his own session, Olivia's approval of the proposal is refused as out of date, and the activity shows Max's edit but nothing from the proposal      |
+| `keyboard.spec.ts`       | Keyboard only: the skip link, the project views with the arrow keys, a task opened with Enter from the board and from the graph, and focus back on the same card or task after Escape                                        |
 | `accessibility.spec.ts`  | axe-core, WCAG 2.1 A + AA, on every main screen (public pages, project list, all six project tabs, the editor dialog, members, planner, plan review) in **both** themes, with reduced motion so text isn't measured mid-fade |
 
 Every locator is a role and an accessible name (`getByRole('button', { name: 'Approve and
@@ -169,9 +171,25 @@ apply' })`), the way assistive technology finds things, so the journeys also che
 **What the first accessibility run found and fixed:** the light theme's success, warning and
 danger colours were below 4.5:1 contrast on their tinted badges (now darker); the project
 header's `<dl>` wrapped its first label in an extra element, so screen readers couldn't pair it
-with its value; one dimmed "nothing" label was too faint. Automated checks find only part of
-the problems; a manual keyboard pass is listed in `docs/learning/m8.md` and hasn't been done
-yet.
+with its value; one dimmed "nothing" label was too faint.
+
+### Keyboard
+
+Automated checks find only part of the problems, so every journey was also done by hand with
+the keyboard alone (Chromium, production build): Tab order, a visible focus ring on every
+stop, focus kept inside dialogs, Escape to close. It found five problems, now fixed, and
+`keyboard.spec.ts` plus `components/keyboard.test.tsx` keep them fixed:
+
+| Found                                                                                                                             | Fix                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Closing a dialog (Escape, Close, Save) dropped focus on the page body, so a keyboard user started again from the top (WCAG 2.4.3) | `Modal` gives focus back to the element that opened it, including when the dialog is unmounted rather than closed              |
+| The project views were six Tab stops                                                                                              | WAI-ARIA tabs: one stop, the arrow keys and Home/End switch views, and the content is a `tabpanel` labelled by its tab         |
+| In the graph, arrows were announced as "Edge from 8f90eb7a… to 38eb9569…" and showed no focus                                     | Each task and arrow has a name ("Release testing waits on Payments integration") and an accent focus style                     |
+| In the graph, Enter on a focused task did nothing (React Flow opens tasks on click only)                                          | Enter opens it. A first version also let that Enter submit the editor it opened, which saved the task: the key is now consumed |
+| No way past the header, and the workspace pages had no `<main>` landmark                                                          | A "Skip to content" link as the first Tab stop, and `<main id="main">`                                                         |
+
+Not done: a screen-reader pass (NVDA or VoiceOver). The structure is there (labels, roles,
+landmarks), but no one has listened to it.
 
 ## Mocking policy
 

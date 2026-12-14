@@ -242,6 +242,16 @@ dialog::backdrop {
   --xy-handle-border-color: var(--color-surface);
   --xy-edge-stroke-selected: var(--color-accent);
 }
+/* Keyboard focus on a task or an arrow in the graph, which React Flow leaves invisible. */
+.react-flow__node:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 0.8rem;
+}
+.react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: var(--color-accent) !important;
+  stroke-width: 3.5 !important;
+}
 .react-flow__controls {
   border-radius: 0.6rem;
   overflow: hidden;

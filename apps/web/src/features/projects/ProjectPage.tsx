@@ -20,6 +20,7 @@ import {
   ProgressRing,
   Spinner,
   StatusDot,
+  TabPanel,
   Tabs,
 } from '../../components/ui';
 import { ApiError, api, errorMessage } from '../../lib/api';
@@ -385,63 +386,66 @@ export function ProjectPage() {
 
       <Tabs
         label="Project view"
+        idPrefix="project-view"
         items={VIEWS}
         value={view}
         onChange={(id) => setParams(id === 'board' ? {} : { view: id }, { replace: true })}
       />
 
-      {canWrite && (view === 'board' || view === 'table' || view === 'graph') ? (
-        <QuickAddTask slug={slug} projectId={projectId} />
-      ) : null}
+      <TabPanel idPrefix="project-view" value={view}>
+        {canWrite && (view === 'board' || view === 'table' || view === 'graph') ? (
+          <QuickAddTask slug={slug} projectId={projectId} />
+        ) : null}
 
-      {view === 'activity' ? (
-        <ActivityFeed slug={slug} projectId={projectId} />
-      ) : view === 'risks' ? (
-        <RisksPanel
-          slug={slug}
-          projectId={projectId}
-          tasks={tasks.data ?? []}
-          onOpenTask={setOpenTaskId}
-          canExplain={can(workspace.role, 'risk.explain')}
-          canPropose={can(workspace.role, 'proposal.create')}
-          onProposalCreated={() => setParams({ view: 'proposals' }, { replace: true })}
-        />
-      ) : view === 'proposals' ? (
-        <ProposalsPanel
-          slug={slug}
-          project={project.data}
-          tasks={tasks.data ?? []}
-          canPropose={can(workspace.role, 'proposal.create')}
-          canDecide={can(workspace.role, 'proposal.decide')}
-        />
-      ) : view === 'graph' ? (
-        <Suspense fallback={<Spinner label="Loading graph" />}>
-          <GraphView
+        {view === 'activity' ? (
+          <ActivityFeed slug={slug} projectId={projectId} />
+        ) : view === 'risks' ? (
+          <RisksPanel
             slug={slug}
             projectId={projectId}
-            canWrite={canWrite}
+            tasks={tasks.data ?? []}
             onOpenTask={setOpenTaskId}
+            canExplain={can(workspace.role, 'risk.explain')}
+            canPropose={can(workspace.role, 'proposal.create')}
+            onProposalCreated={() => setParams({ view: 'proposals' }, { replace: true })}
           />
-        </Suspense>
-      ) : tasks.isPending ? (
-        <Spinner label="Loading tasks" />
-      ) : tasks.isError ? (
-        <Alert>{errorMessage(tasks.error)}</Alert>
-      ) : tasks.data.length === 0 ? (
-        <EmptyState title="No tasks yet">
-          {canWrite
-            ? 'Add the first one above. Tasks appear here, grouped by status.'
-            : 'Nothing has been planned in this project yet.'}
-        </EmptyState>
-      ) : view === 'board' ? (
-        <Board tasks={tasks.data} onOpen={(t) => setOpenTaskId(t.id)} />
-      ) : (
-        <Table
-          tasks={tasks.data}
-          onOpen={(t) => setOpenTaskId(t.id)}
-          forecast={new Map((risks.data?.schedule ?? []).map((f) => [f.taskId, f]))}
-        />
-      )}
+        ) : view === 'proposals' ? (
+          <ProposalsPanel
+            slug={slug}
+            project={project.data}
+            tasks={tasks.data ?? []}
+            canPropose={can(workspace.role, 'proposal.create')}
+            canDecide={can(workspace.role, 'proposal.decide')}
+          />
+        ) : view === 'graph' ? (
+          <Suspense fallback={<Spinner label="Loading graph" />}>
+            <GraphView
+              slug={slug}
+              projectId={projectId}
+              canWrite={canWrite}
+              onOpenTask={setOpenTaskId}
+            />
+          </Suspense>
+        ) : tasks.isPending ? (
+          <Spinner label="Loading tasks" />
+        ) : tasks.isError ? (
+          <Alert>{errorMessage(tasks.error)}</Alert>
+        ) : tasks.data.length === 0 ? (
+          <EmptyState title="No tasks yet">
+            {canWrite
+              ? 'Add the first one above. Tasks appear here, grouped by status.'
+              : 'Nothing has been planned in this project yet.'}
+          </EmptyState>
+        ) : view === 'board' ? (
+          <Board tasks={tasks.data} onOpen={(t) => setOpenTaskId(t.id)} />
+        ) : (
+          <Table
+            tasks={tasks.data}
+            onOpen={(t) => setOpenTaskId(t.id)}
+            forecast={new Map((risks.data?.schedule ?? []).map((f) => [f.taskId, f]))}
+          />
+        )}
+      </TabPanel>
 
       {openTask ? (
         <TaskEditor

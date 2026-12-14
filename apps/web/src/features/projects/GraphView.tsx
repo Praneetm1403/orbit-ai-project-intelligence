@@ -104,6 +104,8 @@ function layout(
       type: 'task',
       position: { x: col * COLUMN_WIDTH, y: row * ROW_HEIGHT },
       data: { task, critical: onPath.has(id) },
+      // What a screen reader says when the task gets keyboard focus (Enter opens it).
+      ariaLabel: `${task.title}, ${taskStatusLabel[task.status]}${onPath.has(id) ? ', on the critical path' : ''}`,
     });
   }
   const edges: FlowEdge[] = graph.dependencies.map((d) => {
@@ -111,10 +113,13 @@ function layout(
     const color = critical
       ? 'var(--color-accent)'
       : 'color-mix(in oklab, var(--color-accent) 40%, var(--color-muted))';
+    const from = byId.get(d.predecessorId)?.title ?? 'a task';
+    const to = byId.get(d.successorId)?.title ?? 'a task';
     return {
       id: d.id,
       source: d.predecessorId,
       target: d.successorId,
+      ariaLabel: `${to} waits on ${from}`,
       animated: critical,
       style: { stroke: color, strokeWidth: critical ? 2.5 : 1.5 },
       markerEnd: { type: MarkerType.ArrowClosed, color, width: 18, height: 18 },
@@ -177,8 +182,21 @@ export function GraphView({
         {canWrite
           ? ' Drag from a task’s right edge to another task to link them; select an arrow and press Delete to remove it.'
           : ''}
+        {canWrite
+          ? ' With the keyboard, Tab to a task and press Enter to open it (links can be added there too), or Tab to an arrow and press Delete.'
+          : ' With the keyboard, Tab to a task and press Enter to open it.'}
       </p>
-      <div className="glass h-[clamp(380px,65vh,620px)] animate-rise overflow-hidden rounded-2xl">
+      {/* React Flow makes tasks focusable but only opens them on click: Enter does it too. */}
+      <div
+        className="glass h-[clamp(380px,65vh,620px)] animate-rise overflow-hidden rounded-2xl"
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || !(e.target instanceof HTMLElement)) return;
+          const id = e.target.closest('.react-flow__node')?.getAttribute('data-id');
+          if (!id) return;
+          e.preventDefault(); // or the same Enter would submit the editor that opens
+          onOpenTask(id);
+        }}
+      >
         <ReactFlow
           // Remount (and so re-fit the view) when tasks or links are added or removed.
           key={`${nodes.length}:${edges.length}`}

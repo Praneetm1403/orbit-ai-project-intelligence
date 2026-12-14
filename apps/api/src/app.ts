@@ -1,4 +1,5 @@
 import express, { type Express } from 'express';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import type { Config } from './config/env';
 import type { Db } from './lib/db';
@@ -45,7 +46,7 @@ export type AppDeps = {
  * so route code can simply `throw`.
  *
  * Middleware order matters — each request passes through, top to bottom:
- *   request id + logging → security headers → JSON-only check → body parser → cookies
+ *   request id + logging → security headers → compression → JSON-only check → body parser → cookies
  *   → /api: health (public, never touches sessions)
  *           → authenticate (reads session cookie, sets req.auth if valid)
  *           → feature routers → 404
@@ -59,6 +60,9 @@ export function createApp({ config, db, logger, aiProvider, webDir }: AppDeps): 
 
   app.use(requestLogger(logger));
   app.use(securityHeaders({ production: config.nodeEnv === 'production' }));
+  // gzip text responses (JSON, JS, CSS, HTML) over 1 kB. Measured in docs/benchmarks.md: the
+  // first page load went from 636 kB to about 230 kB, which matters most on slow phones.
+  app.use(compression());
   app.use(requireJsonBody);
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());

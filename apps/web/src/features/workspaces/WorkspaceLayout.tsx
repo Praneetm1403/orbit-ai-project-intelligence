@@ -73,6 +73,13 @@ export function WorkspaceLayout() {
 
   return (
     <div className="min-h-screen">
+      {/* First stop for keyboard users: jump past the header to the page itself. */}
+      <a
+        href="#main"
+        className="sr-only rounded-lg bg-surface px-4 py-2 text-sm font-medium text-ink shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        Skip to content
+      </a>
       <header className="glass top-0 z-20 border-x-0 border-t-0 sm:sticky">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:gap-x-4 sm:px-6">
           <Link
@@ -112,7 +119,11 @@ export function WorkspaceLayout() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto max-w-6xl px-4 py-8 outline-none sm:px-6 sm:py-10"
+      >
         {workspace.isPending ? (
           <Spinner label="Loading workspace" />
         ) : workspace.isError ? (
@@ -134,7 +145,7 @@ export function WorkspaceLayout() {
         ) : (
           <Outlet />
         )}
-      </div>
+      </main>
     </div>
   );
 }

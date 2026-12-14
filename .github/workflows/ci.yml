@@ -104,13 +104,15 @@ jobs:
         run: npm ci
 
       - name: Install the browser
+        timeout-minutes: 8
         run: npx playwright install --with-deps chromium
 
       - name: Build and run the journeys
+        timeout-minutes: 12
         run: npm run test:e2e
 
       - name: Keep the report if anything failed
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report

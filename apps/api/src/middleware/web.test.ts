@@ -14,6 +14,7 @@ beforeAll(() => {
   mkdirSync(path.join(webDir, 'assets'));
   writeFileSync(path.join(webDir, 'index.html'), '<!doctype html><title>Orbit</title>');
   writeFileSync(path.join(webDir, 'assets', 'index-abc123.js'), 'console.log(1)');
+  writeFileSync(path.join(webDir, 'assets', 'vendor-def456.js'), 'const x = 1; '.repeat(500));
   writeFileSync(path.join(webDir, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
 });
 afterAll(() => rmSync(webDir, { recursive: true, force: true }));
@@ -38,6 +39,13 @@ describe('serving the web app (production)', () => {
   it('caches hashed assets forever', async () => {
     const res = await request(app()).get('/assets/index-abc123.js');
     expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+  });
+
+  it('compresses code files for browsers that accept gzip', async () => {
+    const res = await request(app()).get('/assets/vendor-def456.js').set('Accept-Encoding', 'gzip');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-encoding']).toBe('gzip');
     expect(res.headers['cache-control']).toBe('public, max-age=31536000, immutable');
   });
 

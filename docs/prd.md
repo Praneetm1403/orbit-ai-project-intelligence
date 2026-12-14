@@ -111,9 +111,9 @@ Each item must be demonstrated by an automated test, not only by the UI.
 **Delivery**
 
 - [ ] Fresh clone → documented steps → running app with seeded demo data.
-- [ ] CI runs lint, typecheck, unit, integration and e2e tests on every PR.
+- [x] CI runs lint, typecheck, unit, integration and e2e tests on every PR.
 - [ ] Deployed to Render + Neon; the demo script runs end to end on the deployed app.
-- [ ] Benchmarks in `docs/benchmarks.md` contain measured numbers with environment details.
+- [x] Benchmarks in `docs/benchmarks.md` contain measured numbers with environment details.
 
 ## 7. Non-functional requirements
 

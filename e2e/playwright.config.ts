@@ -16,6 +16,9 @@ export default defineConfig({
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  // In CI, stop a stuck run well inside the job's limit, so it ends as a failure that still
+  // reports which test hung (a job cancelled at its time limit keeps no report).
+  globalTimeout: process.env.CI ? 10 * 60_000 : 0,
   reporter: process.env.CI
     ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report' }]]
     : [['list']],

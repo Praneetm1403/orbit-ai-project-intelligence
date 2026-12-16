@@ -7,6 +7,24 @@ Nothing in this setup needs a card: if either service asks for one, stop. We don
 The demo deploy uses **`AI_PROVIDER=mock`**: every AI feature works through Orbit's built-in
 demo AI, with no key and no cost. No AI key is ever configured on the server.
 
+## Live
+
+**https://orbit-9bs1.onrender.com** (Render free, Singapore; Neon free Postgres 17, Singapore).
+
+Demo accounts, all with the public password `orbit-demo-password`:
+
+| Account            | Role                                           |
+| ------------------ | ---------------------------------------------- |
+| `olivia@acme.test` | Owner of Acme Learning (approves proposals)    |
+| `max@acme.test`    | Member of Acme Learning                        |
+| `vera@acme.test`   | Viewer of Acme Learning (read-only)            |
+| `gus@globex.test`  | Owner of a second workspace (tenant isolation) |
+
+The password is public on purpose: the data is fictional, and anyone can reset it by re-seeding.
+Checked on the live site after the first deploy: `/api/health/ready` reports the database ok;
+all four accounts sign in; projects, tasks, risks, graph, activity and a demo-AI explanation
+all respond; the CSP, HSTS, gzip and cache headers are present.
+
 ## How a release works
 
 ```
@@ -67,5 +85,21 @@ Done once, by the project owner, with the steps given during M8. In short:
 
 1. Neon: create a free project (region: Singapore) and copy its **direct** connection string.
 2. Render: New → Blueprint → this repository. Paste the connection string as `DATABASE_URL`.
-3. After the first deploy: load the demo data with `npm run db:seed -- --allow-production`
-   from your machine, with `DATABASE_URL` pointing at Neon for that one command.
+3. After the first deploy, load the demo data from your machine, with `DATABASE_URL` pointing
+   at Neon for that one command only (paste the string into your own terminal, never into a
+   chat, an issue or a commit). From `apps/api`, in PowerShell:
+
+   ```powershell
+   $env:NODE_ENV='production'; $env:DATABASE_URL='<Neon direct string>'; npx tsx --env-file=.env prisma/seed.ts --allow-production; Remove-Item Env:DATABASE_URL, Env:NODE_ENV
+   ```
+
+   The seed refuses a production database without `--allow-production`, and leaves existing
+   demo data alone unless you also pass `--reset`.
+
+   **Windows PowerShell gotcha:** `npm run db:seed -- --allow-production` does not work there.
+   PowerShell 5.1 runs npm through `npm.ps1` and swallows the bare `--`, so the flag never
+   reaches the script and the seed refuses to run. Calling `tsx` directly (above) avoids `--`
+   altogether; `npm run db:seed '--' --allow-production` (quoted) also works.
+
+If a connection string is ever exposed, reset the role's password in Neon (Roles → Reset
+password), then paste the new string into Render's `DATABASE_URL`; Render redeploys itself.

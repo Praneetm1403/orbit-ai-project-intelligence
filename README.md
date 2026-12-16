@@ -6,9 +6,13 @@ Orbit is a project workspace for small software teams. It models tasks as a depe
 detects delivery risks with a deterministic engine, uses AI to explain those risks and draft
 plans, and requires human approval before any recommended change is applied.
 
+**Live demo:** https://orbit-9bs1.onrender.com (sign in as `olivia@acme.test`, password
+`orbit-demo-password`; other accounts in [`docs/deployment.md`](docs/deployment.md#live)). It
+runs on free tiers, so the first visit after a quiet spell can take about a minute to wake up.
+
 ## Status
 
-**M7: Explanations and proposals.** What exists today:
+**M8: Production readiness, deployed.** What exists today:
 
 - **Projects:** create, edit, and delete (OWNER only), with status, start and target dates, and
   progress (tasks done / total).
@@ -39,12 +43,13 @@ plans, and requires human approval before any recommended change is applied.
 - **Foundation (M1):** npm-workspaces monorepo, validated config, structured logs, a
   consistent error format, health checks, and CI.
 
-**M8 (in progress):** production-ready build: the API serves the web app from one origin,
+**M8:** production-ready build: the API serves the web app from one origin,
 with security headers and a Content Security Policy; a crash screen instead of a blank page;
 expired sessions return you to sign-in and back. Deployment (Render + Neon, free tiers, demo AI)
 is described in [`docs/deployment.md`](docs/deployment.md). Browser journeys (Playwright) and
-accessibility scans (axe, WCAG 2.1 AA, both themes) run in CI. Deployment is next. See
-[`docs/plan.md`](docs/plan.md).
+accessibility scans (axe, WCAG 2.1 AA, both themes) run in CI, and measured numbers are in
+[`docs/benchmarks.md`](docs/benchmarks.md). It's live on Render + Neon with seeded demo data.
+Next is M9: the demo script and rehearsal. See [`docs/plan.md`](docs/plan.md).
 
 ## Prerequisites
 

@@ -147,6 +147,18 @@ Totals after M8 (benchmarks and keyboard pass): **192 unit/component tests (31 e
 shared, 69 API, 39 web), 106 integration tests.** Plus 14 end-to-end journeys, including the
 accessibility scans and the keyboard journey.
 
+### M9: demo accounts on the sign-in page
+
+| File                                   | Added | What it proves                                                                                                           |
+| -------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------ |
+| `api/config/env.test.ts`               | +1    | `SHOW_DEMO_ACCOUNTS` is off unless set to `true`; any other value stops startup                                          |
+| `api/modules/auth/auth.int.test.ts`    | +3    | `GET /api/auth/demo` returns nothing when off or before seeding; lists only existing demo accounts, in order, signed out |
+| `web/features/auth/LoginPage.test.tsx` | +2    | One click signs in with that account; no panel when the server offers none                                               |
+| `e2e/accounts.spec.ts`                 | +1    | A visitor signs in to the demo with one click and lands on the workspace                                                 |
+
+Totals after M9: **195 unit/component tests (31 engine, 53 shared, 70 API, 41 web), 109
+integration tests, 15 end-to-end journeys.**
+
 ## End-to-end tests (M8)
 
 A real browser (Chromium) against the **production build**: the same server, security headers

@@ -15,7 +15,16 @@ describe('loadConfig', () => {
       authRateLimit: { windowMs: 15 * 60 * 1000, max: 20 },
       secureCookies: false,
       ai: { provider: 'mock', timeoutMs: 30_000, ratePerHour: 30 },
+      showDemoAccounts: false,
     });
+  });
+
+  it('shows demo accounts only when explicitly turned on', () => {
+    expect(loadConfig({ ...validEnv, SHOW_DEMO_ACCOUNTS: 'true' }).showDemoAccounts).toBe(true);
+    expect(loadConfig({ ...validEnv, SHOW_DEMO_ACCOUNTS: 'false' }).showDemoAccounts).toBe(false);
+    expect(() => loadConfig({ ...validEnv, SHOW_DEMO_ACCOUNTS: 'yes' })).toThrow(
+      /SHOW_DEMO_ACCOUNTS/,
+    );
   });
 
   it('turns AI off by default in production, and requires a key for Gemini', () => {

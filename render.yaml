@@ -25,5 +25,8 @@ services:
         value: mock
       - key: LOG_LEVEL
         value: info
+      # Public demo: the sign-in page offers the seeded demo accounts (decided in M9).
+      - key: SHOW_DEMO_ACCOUNTS
+        value: 'true'
       - key: DATABASE_URL
         sync: false # entered once in the dashboard

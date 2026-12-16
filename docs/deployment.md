@@ -32,13 +32,14 @@ checksPass` means Render deploys `main` only after CI passes.
 
 ## Environment
 
-| Variable       | Value                            | Where                                           |
-| -------------- | -------------------------------- | ----------------------------------------------- |
-| `NODE_ENV`     | `production`                     | `render.yaml`                                   |
-| `AI_PROVIDER`  | `mock`                           | `render.yaml`                                   |
-| `NODE_VERSION` | `22`                             | `render.yaml`                                   |
-| `LOG_LEVEL`    | `info`                           | `render.yaml`                                   |
-| `DATABASE_URL` | Neon's **direct** (unpooled) URL | Render dashboard only (secret, never committed) |
+| Variable             | Value                            | Where                                           |
+| -------------------- | -------------------------------- | ----------------------------------------------- |
+| `NODE_ENV`           | `production`                     | `render.yaml`                                   |
+| `AI_PROVIDER`        | `mock`                           | `render.yaml`                                   |
+| `NODE_VERSION`       | `22`                             | `render.yaml`                                   |
+| `LOG_LEVEL`          | `info`                           | `render.yaml`                                   |
+| `SHOW_DEMO_ACCOUNTS` | `true` (public demo only)        | `render.yaml`                                   |
+| `DATABASE_URL`       | Neon's **direct** (unpooled) URL | Render dashboard only (secret, never committed) |
 
 Production turns on: `Secure` cookies, HSTS, `upgrade-insecure-requests`, and serving the web
 build (`apps/web/dist`, or `WEB_DIST_DIR` if set).

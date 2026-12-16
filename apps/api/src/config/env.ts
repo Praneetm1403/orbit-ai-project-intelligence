@@ -44,6 +44,11 @@ const envSchema = z
      * build. Set it to serve the web app in other environments.
      */
     WEB_DIST_DIR: z.string().trim().min(1).optional(),
+    /**
+     * Show the seeded demo accounts and their public password on the sign-in page. Only for
+     * a public demo whose data was seeded with the default password (docs/deployment.md).
+     */
+    SHOW_DEMO_ACCOUNTS: z.enum(['true', 'false']).default('false'),
   })
   .refine((e) => e.AI_PROVIDER !== 'gemini' || Boolean(e.GEMINI_API_KEY), {
     message: 'GEMINI_API_KEY is required when AI_PROVIDER is gemini',
@@ -71,6 +76,8 @@ export type Config = {
   ai: AiConfig;
   /** Built web app to serve; undefined means "the default for this environment". */
   webDistDir?: string;
+  /** The sign-in page lists the demo accounts (public demo only). */
+  showDemoAccounts: boolean;
 };
 
 export class ConfigError extends Error {
@@ -99,6 +106,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     secureCookies: e.NODE_ENV === 'production',
     ai: aiConfig(e),
     webDistDir: e.WEB_DIST_DIR,
+    showDemoAccounts: e.SHOW_DEMO_ACCOUNTS === 'true',
   };
 }
 

@@ -45,6 +45,11 @@ export function authRouter(auth: AuthService, config: Config): Router {
     res.status(204).end();
   });
 
+  /** Public: lets visitors of the public demo sign in with one click. Off unless configured. */
+  router.get('/demo', async (_req, res) => {
+    res.json({ demo: config.showDemoAccounts ? await auth.demoAccounts() : null });
+  });
+
   router.get('/me', requireAuth, async (req, res) => {
     res.json(await auth.me(getAuth(req).userId));
   });

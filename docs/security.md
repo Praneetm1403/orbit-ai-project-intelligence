@@ -121,11 +121,12 @@ an open redirect. Signing in also drops every cached response from the previous 
 
 ## Known limitations
 
-| Limitation                                        | Impact                                                                      | Possible fix                         |
-| ------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------ |
-| Rate limits are in memory, per process            | Multiple instances would each allow the full limit; limits reset on restart | Redis-backed store                   |
-| Rate limiting is per IP only                      | Users behind one NAT share a limit; a botnet spreads attempts across IPs    | Also limit per account/email         |
-| No email verification or password reset           | Anyone can register any address; a forgotten password can't be recovered    | Email provider + verification tokens |
-| Fixed session expiry, no "sign out everywhere" UI | A stolen cookie works until expiry or logout                                | Sliding expiry; revoke-all endpoint  |
-| Invite code is a shared secret                    | Anyone holding it can join as MEMBER                                        | Per-person, expiring invites         |
-| No Postgres Row-Level Security                    | Isolation relies on application queries (heavily tested) plus FKs           | RLS policies (ADR-0006)              |
+| Limitation                                        | Impact                                                                      | Possible fix                                                                  |
+| ------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Rate limits are in memory, per process            | Multiple instances would each allow the full limit; limits reset on restart | Redis-backed store                                                            |
+| Rate limiting is per IP only                      | Users behind one NAT share a limit; a botnet spreads attempts across IPs    | Also limit per account/email                                                  |
+| No email verification or password reset           | Anyone can register any address; a forgotten password can't be recovered    | Email provider + verification tokens                                          |
+| Fixed session expiry, no "sign out everywhere" UI | A stolen cookie works until expiry or logout                                | Sliding expiry; revoke-all endpoint                                           |
+| Invite code is a shared secret                    | Anyone holding it can join as MEMBER                                        | Per-person, expiring invites                                                  |
+| No Postgres Row-Level Security                    | Isolation relies on application queries (heavily tested) plus FKs           | RLS policies (ADR-0006)                                                       |
+| Public demo accounts (`SHOW_DEMO_ACCOUNTS=true`)  | Anyone can sign in as the demo Owner and change or delete the demo data     | Re-seed with `--reset`; read-only demo mode, or a fresh workspace per visitor |

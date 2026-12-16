@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { sha256 } from '../../lib/crypto';
 import { db, makeApp, PASSWORD, resetDb, signUp } from '../../test/db';
+import { DEMO_PASSWORD } from './demo';
 
 beforeEach(resetDb);
 afterAll(() => db.$disconnect());
@@ -160,5 +161,38 @@ describe('sessions', () => {
 
     expect((await agent.get('/api/auth/me')).status).toBe(401);
     expect(await db.session.count({ where: { userId } })).toBe(0);
+  });
+});
+
+describe('GET /api/auth/demo', () => {
+  const demoApp = makeApp({ showDemoAccounts: true });
+
+  it('returns nothing unless the server is configured to show demo accounts', async () => {
+    await signUp(app, 'olivia@acme.test', 'Olivia Owner');
+    const res = await request(app).get('/api/auth/demo');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ demo: null });
+  });
+
+  it('returns nothing before the demo data is seeded', async () => {
+    await signUp(app, 'someone@example.com');
+    expect((await request(demoApp).get('/api/auth/demo')).body).toEqual({ demo: null });
+  });
+
+  it('lists only the demo accounts that exist, in a fixed order, without signing in', async () => {
+    await signUp(app, 'vera@acme.test', 'Vera Viewer');
+    await signUp(app, 'olivia@acme.test', 'Olivia Owner');
+    await signUp(app, 'ada@example.com', 'Ada');
+    const res = await request(demoApp).get('/api/auth/demo');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      demo: {
+        password: DEMO_PASSWORD,
+        accounts: [
+          { email: 'olivia@acme.test', name: 'Olivia Owner', about: expect.any(String) },
+          { email: 'vera@acme.test', name: 'Vera Viewer', about: expect.any(String) },
+        ],
+      },
+    });
   });
 });

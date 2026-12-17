@@ -51,3 +51,17 @@ export const meResponseSchema = z.object({
   workspaces: z.array(workspaceSummarySchema),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
+
+/**
+ * The public demo accounts shown on the sign-in page. `demo` is null unless the server was
+ * started with SHOW_DEMO_ACCOUNTS=true and the demo data has been seeded.
+ */
+export const demoAccountsResponseSchema = z.object({
+  demo: z
+    .object({
+      password: z.string(),
+      accounts: z.array(z.object({ email: z.string(), name: z.string(), about: z.string() })),
+    })
+    .nullable(),
+});
+export type DemoAccountsResponse = z.infer<typeof demoAccountsResponseSchema>;

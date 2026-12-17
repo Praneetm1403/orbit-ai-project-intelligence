@@ -18,12 +18,13 @@ import { loadConfig } from '../src/config/env';
 import type { WorkspaceContext } from '../src/lib/context';
 import { createDb } from '../src/lib/db';
 import { createAuthService } from '../src/modules/auth/auth.service';
+import { DEMO_PASSWORD } from '../src/modules/auth/demo';
 import { createDependenciesService } from '../src/modules/dependencies/dependencies.service';
 import { createOrgsService } from '../src/modules/orgs/orgs.service';
 import { createProjectsService } from '../src/modules/projects/projects.service';
 import { createTasksService } from '../src/modules/tasks/tasks.service';
 
-const PASSWORD = process.env.SEED_PASSWORD ?? 'orbit-demo-password';
+const PASSWORD = process.env.SEED_PASSWORD ?? DEMO_PASSWORD;
 const DEMO_SLUGS = ['acme-demo', 'globex-demo'];
 const DEMO_EMAIL = /@(acme|globex)\.test$/;
 
@@ -356,7 +357,7 @@ async function main() {
     ],
   );
 
-  say(`Demo data created. Sign in with any of these (password: ${PASSWORD === 'orbit-demo-password' ? 'orbit-demo-password' : 'from SEED_PASSWORD'}):
+  say(`Demo data created. Sign in with any of these (password: ${PASSWORD === DEMO_PASSWORD ? DEMO_PASSWORD : 'from SEED_PASSWORD'}):
   olivia@acme.test   Owner of "Acme Learning (demo)"
   max@acme.test      Member
   vera@acme.test     Viewer (read-only)

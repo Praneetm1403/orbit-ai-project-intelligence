@@ -22,7 +22,7 @@ test('a deep link while signed out goes to sign-in, then back to that page', asy
 
   await page.getByLabel('Email').fill(VERA);
   await page.getByLabel('Password').fill('orbit-demo-password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/w\/acme-demo\/members$/);
 });
 
@@ -36,6 +36,14 @@ test('signing out ends the session, and a wrong password is refused', async ({ p
 
   await page.getByLabel('Email').fill(VERA);
   await page.getByLabel('Password').fill('not-the-password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Invalid email or password');
+});
+
+test('a visitor tries the public demo with one click', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Try the demo' })).toBeVisible();
+  await page.getByRole('button', { name: /^Sign in as Olivia Owner/ }).click();
+  await expect(page).toHaveURL(/\/w\/acme-demo$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
 });

@@ -45,6 +45,7 @@ export default defineConfig({
       LOG_LEVEL: 'warn',
       // Every test signs in from the same address; keep the brute-force limit out of the way.
       AUTH_RATE_LIMIT_MAX: '10000',
+      SHOW_DEMO_ACCOUNTS: 'true',
     },
   },
 });

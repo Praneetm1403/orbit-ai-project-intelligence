@@ -167,6 +167,7 @@ billing for that Google project.
 | [docs/testing.md](docs/testing.md)           | Test layers and commands                             |
 | [docs/risk-engine.md](docs/risk-engine.md)   | Forecasting model, finding rules, benchmarks         |
 | [docs/benchmarks.md](docs/benchmarks.md)     | Measured API, page-load, bundle and AI numbers       |
+| [docs/demo.md](docs/demo.md)                 | 5-minute demo script for the live app                |
 | [docs/plan.md](docs/plan.md)                 | Milestones and risk register                         |
 | [docs/decisions/](docs/decisions/)           | Architectural decision records                       |
 | [docs/learning/](docs/learning/)             | Study notes per milestone, with interview questions  |

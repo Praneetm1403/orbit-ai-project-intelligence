@@ -1,9 +1,16 @@
-import type { LoginRequest, MeResponse, RegisterRequest, User } from '@orbit/shared';
+import type {
+  DemoAccountsResponse,
+  LoginRequest,
+  MeResponse,
+  RegisterRequest,
+  User,
+} from '@orbit/shared';
 import type { Config } from '../../config/env';
 import type { Db } from '../../lib/db';
 import { isUniqueViolation } from '../../lib/db';
 import { getDummyPasswordHash, hashPassword, verifyPassword } from '../../lib/crypto';
 import { AppError, unauthenticated } from '../../lib/errors';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from './demo';
 import { createSession, deleteExpiredSessions, deleteSession } from './sessions';
 
 type NewSession = { user: User; token: string; expiresAt: Date };
@@ -73,6 +80,23 @@ export function createAuthService(db: Db, config: Pick<Config, 'sessionTtlMs'>) 
         user: toUser(user),
         workspaces: user.memberships.map((m) => ({ ...m.organization, role: m.role })),
       };
+    },
+
+    /**
+     * The demo accounts that exist in this database, in a fixed order. Null before the demo
+     * data is seeded, so the sign-in page never offers accounts that would be refused.
+     */
+    async demoAccounts(): Promise<DemoAccountsResponse['demo']> {
+      const users = await db.user.findMany({
+        where: { email: { in: DEMO_ACCOUNTS.map((a) => a.email) } },
+        select: { email: true, name: true },
+      });
+      const names = new Map(users.map((u) => [u.email, u.name]));
+      const accounts = DEMO_ACCOUNTS.flatMap((a) => {
+        const name = names.get(a.email);
+        return name ? [{ email: a.email, name, about: a.about }] : [];
+      });
+      return accounts.length > 0 ? { password: DEMO_PASSWORD, accounts } : null;
     },
   };
 }
